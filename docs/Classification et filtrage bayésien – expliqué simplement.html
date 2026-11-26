@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Classification et filtrage bayésien – expliqué simplement</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233975d5'/%3E%3Cpath d='M17 54V10h15c10 0 16 4 16 12 0 5-2 8-6 10 5 2 7 5 7 10 0 8-6 12-17 12H17zm10-27h5c4 0 6-1 6-5 0-3-2-4-6-4h-5v9zm0 19h6c4 0 6-2 6-5s-2-5-7-5h-5v10z' fill='white'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9;--bg-2:#eef1f4;--fg:#344054;--heading:#101828;--mut:#667085;
+  --card:#ffffff;--card-rgb:255,255,255;--soft:#f8fafc;--code:#f2f4f7;
+  --bd:#d8dee7;--bd-strong:#b8c2cf;--ac:#c6532c;--ac-deep:#9d4022;
+  --bl:#2b5f9e;--bl-deep:#214a79;--gr:#27775e;--purple:#62569a;
+  --shadow:none;--shadow-sm:none;
+  --radius:12px;--mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;--bg:#0f141a;--bg-2:#151b23;--fg:#cfd6df;--heading:#f4f7fa;--mut:#9aa6b3;
+  --card:#171e27;--card-rgb:23,30,39;--soft:#1d2631;--code:#121921;--bd:#313c49;--bd-strong:#4c5a6a;
+  --ac:#e1845e;--ac-deep:#f0a080;--bl:#79a7dc;--bl-deep:#9bc0e9;--gr:#67b69a;--purple:#a59ad2;
+  --shadow:none;--shadow-sm:none
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;--bg:#0f141a;--bg-2:#151b23;--fg:#cfd6df;--heading:#f4f7fa;--mut:#9aa6b3;
+  --card:#171e27;--card-rgb:23,30,39;--soft:#1d2631;--code:#121921;--bd:#313c49;--bd-strong:#4c5a6a;
+  --ac:#e1845e;--ac-deep:#f0a080;--bl:#79a7dc;--bl-deep:#9bc0e9;--gr:#67b69a;--purple:#a59ad2;
+  --shadow:none;--shadow-sm:none
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 92px);scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font:16.5px/1.72 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.004em;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:20}
+::selection{background:rgba(57,117,213,.22);color:var(--heading)}
+a{color:var(--bl);text-underline-offset:3px}
+button,select,input{font:inherit}
+button,a,summary,input,select{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--bl);outline-offset:3px}
+.reading-progress{position:fixed;z-index:30;top:env(safe-area-inset-top,0px);left:0;width:0;height:2px;background:var(--bl)}
+.site-nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:19;border-bottom:1px solid var(--bd);background:rgba(var(--card-rgb),.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.nav-shell{max-width:1180px;height:68px;margin:auto;padding:0 22px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--heading);text-decoration:none;font-size:14px;font-weight:760;white-space:nowrap;letter-spacing:-.01em}
+.brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:7px;color:#fff;background:var(--bl);font:700 18px/1 Georgia,serif}
+.nav-links{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;padding:7px 12px;flex:1}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{white-space:nowrap;text-decoration:none;color:var(--mut);font-size:12.5px;font-weight:650;padding:7px 9px;border-radius:5px;transition:color .15s ease,background .15s ease}
+.nav-links a:hover,.nav-links a[aria-current="location"]{color:var(--heading);background:var(--soft)}
+.nav-links a[aria-current="location"]{box-shadow:inset 0 -2px var(--bl)}
+.theme-toggle{flex:0 0 auto;width:36px;height:36px;padding:0;display:grid;place-items:center;border:1px solid var(--bd);border-radius:8px;background:transparent;color:var(--heading);cursor:pointer;transition:background .15s ease,border-color .15s ease}
+.theme-toggle:hover{border-color:var(--bd-strong);background:var(--soft)}
+.theme-toggle svg{width:18px;height:18px}
+main{max-width:1040px;margin:0 auto;padding:0 32px 96px}
+.hero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(330px,.92fr);gap:56px;align-items:center;margin:0 0 56px;padding:64px 0;border-bottom:1px solid var(--bd)}
+.hero::before,.hero::after{display:none}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 16px;color:var(--bl);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.11em}
+.eyebrow::before{content:"";width:24px;height:2px;background:var(--bl)}
+h1{max-width:650px;margin:0;color:var(--heading);font-size:clamp(40px,5.5vw,62px);line-height:1.04;letter-spacing:-.05em}
+.title-accent{color:var(--bl)}
+.sub{max-width:620px;margin:20px 0 0;color:var(--mut);font-size:17px;line-height:1.65}
+.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:27px}
+.primary-action{display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:7px;color:#fff;text-decoration:none;font-size:13.5px;font-weight:750;background:var(--bl);transition:background .15s ease}
+.primary-action:hover{background:var(--bl-deep)}
+.primary-action svg{width:17px;height:17px}
+.hero-meta{display:flex;align-items:center;gap:9px;color:var(--mut);font-size:12.5px;font-weight:650}
+.hero-meta span{display:inline-flex;align-items:center}.hero-meta span+span::before{content:"·";margin-right:9px;color:var(--bd-strong)}
+.hero-visual{position:relative;margin:0;min-width:0}
+.hero-visual{padding:9px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.hero-visual svg{display:block;width:100%}
+.hero-visual text,.diagram-card svg text,.compare-diagrams svg text{font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.hero-float{display:none}
+h2{margin:78px 0 22px;padding:27px 0 0;border-top:1px solid var(--bd);color:var(--heading);font-size:clamp(25px,3.5vw,33px);line-height:1.22;letter-spacing:-.035em}
+h2::before{display:none}
+h3{margin:35px 0 9px;color:var(--heading);font-size:19px;line-height:1.4;letter-spacing:-.018em}
+h3::before{display:none}
+p{margin:12px 0}ol,ul{padding-left:1.35rem}li{padding-left:.25rem;margin:.42rem 0}strong,b{color:var(--heading)}
+.approach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px;margin:23px 0}
+.approach-card{padding:22px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.approach-card::after{display:none}
+.approach-card--linear{--tone:var(--gr)}.approach-card--bayes{--tone:var(--purple)}
+.approach-icon{display:grid;place-items:center;width:30px;height:30px;margin-bottom:12px;color:var(--tone)}
+.approach-icon svg{width:25px;height:25px}.approach-card h3{margin:0 0 7px;font-size:17px}.approach-card h3::before{display:none}.approach-card p{margin:0;color:var(--mut);font-size:14px}
+.comparison-strip{display:flex;align-items:center;gap:12px;padding:14px 16px;border-left:3px solid var(--bl);border-radius:0 7px 7px 0;background:var(--soft);color:var(--mut);font-size:14px}
+.comparison-strip svg{flex:0 0 auto;width:21px;color:var(--purple)}
+.box{background:var(--soft);border:1px solid var(--bd);border-radius:8px;padding:16px 18px;margin:18px 0}
+.tip,.warn{padding-left:18px}.tip::before,.warn::before{display:none}
+.tip{border-left:3px solid var(--gr)}
+.warn{border-left:3px solid var(--ac)}
+.notation-box{margin:20px 0;padding:18px;border:1px solid var(--bd);border-left:3px solid var(--purple);border-radius:0 8px 8px 0;background:var(--soft)}
+.notation-box h3{margin:0 0 5px;font-size:16px}.notation-box>p{margin:4px 0 14px;color:var(--mut);font-size:13px}
+.notation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;border:1px solid var(--bd);background:var(--bd)}
+.notation-grid>div{padding:11px 12px;background:var(--card)}.notation-grid dt{color:var(--heading);font:750 12px/1.45 var(--mono)}.notation-grid dd{margin:4px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}
+.notation-note{margin:12px 0 0!important;color:var(--fg)!important}.notation-note b{color:var(--ac)}
+.density-figure{margin:14px 0 0;padding:12px 12px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+.density-figure svg{display:block;width:100%;max-width:520px;height:auto;margin:0 auto}
+.density-figure figcaption{margin-top:6px;color:var(--mut);font-size:12px;line-height:1.55;text-align:center}
+.density-figure figcaption b{color:var(--fg)}
+.density-explain{margin:12px 0 0!important;color:var(--fg)!important;font-size:13.5px!important;line-height:1.65}.density-explain b{color:var(--heading)}
+.f{background:var(--code);border:1px solid var(--bd);border-left:3px solid var(--bl);border-radius:7px;padding:16px 18px;margin:16px 0;overflow-x:auto;color:var(--heading);font:14px/1.75 var(--mono);white-space:pre;tab-size:2}
+b.t{color:var(--bl)}
+.diagram-card{margin:22px 0;padding:20px;border:1px solid var(--bd);border-radius:10px;background:var(--card);overflow:hidden}
+.diagram-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid var(--bd)}
+.diagram-kicker{display:block;margin-bottom:3px;color:var(--bl);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.diagram-head strong{display:block;font-size:15px}.diagram-note{max-width:380px;color:var(--mut);font-size:12px;text-align:right}
+.diagram-card svg{display:block;width:100%;height:auto}.diagram-card svg text{fill:var(--fg)}.diagram-card svg .muted-text{fill:var(--mut)}
+figcaption{margin-top:14px;color:var(--mut);font-size:12px;line-height:1.55;text-align:left}
+.signal-flow svg{min-width:620px}.diagram-scroll{overflow-x:auto;padding-bottom:3px;scrollbar-color:var(--bd-strong) transparent}
+.matrix-scroll{overflow-x:auto;padding:16px 7px 10px}
+.matrix-equation{display:flex;min-width:810px;align-items:center;justify-content:center;gap:14px;color:var(--heading)}
+.equation-symbol{color:var(--mut);font:600 25px/1 Georgia,serif}
+.matrix-unit{display:flex;flex-direction:column;align-items:center;gap:9px}.matrix-name{color:var(--mut);font-size:11px;font-weight:750;letter-spacing:.02em}
+.matrix{position:relative;display:grid;gap:4px 11px;padding:8px 13px;font:13px/1.35 var(--mono);text-align:center}
+.matrix::before,.matrix::after{content:"";position:absolute;top:0;bottom:0;width:8px;border-top:2px solid var(--bd-strong);border-bottom:2px solid var(--bd-strong)}
+.matrix::before{left:0;border-left:2px solid var(--bd-strong)}.matrix::after{right:0;border-right:2px solid var(--bd-strong)}
+.matrix--3x1{grid-template-columns:52px}.matrix--5x1{grid-template-columns:58px}.matrix--3x5{grid-template-columns:repeat(5,35px)}
+.matrix .zero{color:var(--mut);opacity:.62}.matrix .accent{color:var(--bl);font-weight:750}.matrix-unit--noise .matrix{color:var(--ac)}
+.concept-flow{display:grid;grid-template-columns:1fr auto 1.1fr auto 1.15fr;align-items:stretch;gap:10px}
+.concept-node{display:flex;flex-direction:column;justify-content:center;min-height:116px;padding:16px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.concept-node small{margin-bottom:6px;color:var(--mut);font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase}.concept-node strong{font:700 19px/1.3 var(--mono)}.concept-node span{margin-top:7px;color:var(--mut);font-size:12px;line-height:1.45}
+.concept-node--prior{border-left:3px solid var(--ac)}.concept-node--likelihood{border-left:3px solid var(--bl)}.concept-node--posterior{border-left:3px solid var(--gr)}
+.concept-operator{align-self:center;color:var(--mut);font:700 22px/1 Georgia,serif}.normalizer{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:7px 9px;border:1px solid var(--bd);border-radius:5px;color:var(--mut);font-size:11px}
+.control-inline{display:flex;align-items:center;gap:12px;margin:15px 0;padding:11px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--card);width:max-content;max-width:100%}
+.control-inline label{color:var(--mut);font-size:13px;font-weight:700;white-space:nowrap}
+select{min-width:0;padding:9px 36px 9px 11px;border:1px solid var(--bd);border-radius:6px;background-color:var(--soft);color:var(--fg);cursor:pointer}
+.wrap{overflow-x:auto;margin:14px 0 22px;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;width:100%;min-width:590px;font-size:13px}
+th{padding:12px 11px;background:var(--soft);color:var(--mut);font-size:11px;font-weight:750;letter-spacing:.035em;text-transform:uppercase}
+td{padding:10px 11px;border-top:1px solid var(--bd);text-align:center;font-family:var(--mono);font-size:12px}
+th+th,td+td{border-left:1px solid var(--bd)}tbody tr:hover{background:var(--soft)}
+.class-plus td:last-child{color:var(--ac);font-weight:800}.class-minus td:last-child{color:var(--bl);font-weight:800}
+.lab-card{margin:23px 0;padding:20px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.lab-head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:18px;padding-bottom:16px;border-bottom:1px solid var(--bd)}.lab-head h3{margin:0;font-size:20px}.lab-head h3::before{display:none}.lab-head p{margin:4px 0 0;color:var(--mut);font-size:12px}
+.legend{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:12px}.legend-item{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:10.5px;font-weight:700;white-space:nowrap}.legend-dot{width:9px;height:9px;border:2px solid var(--ac);border-radius:50%}.legend-cross{position:relative;width:10px;height:10px}.legend-cross::before,.legend-cross::after{content:"";position:absolute;left:4px;top:-1px;width:2px;height:12px;background:var(--bl);transform:rotate(45deg)}.legend-cross::after{transform:rotate(-45deg)}.legend-line{width:18px;height:3px;background:var(--gr)}.legend-boundary{width:18px;border-top:2px solid var(--heading)}
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:22px;align-items:start}
+.plot-column{min-width:0}.plot-wrap{position:relative;border:1px solid var(--bd);border-radius:8px;background:var(--soft);overflow:hidden}
+.plot-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none}.plot-wrap #hoverCv{position:absolute;inset:0;pointer-events:none}
+.plot-help{display:flex;align-items:center;justify-content:center;gap:6px;margin:10px 0 0;color:var(--mut);font-size:11.5px}.plot-help svg{width:14px;height:14px}
+.lab-controls{display:grid;align-content:start;gap:10px}.control-block{padding:13px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.control-topline{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.control-topline label{color:var(--heading);font-size:12px;font-weight:750}.value-pill{min-width:44px;padding:2px 6px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--bl);font:700 11px/1.5 var(--mono);text-align:center}.control-block select{width:100%;font-size:12px;background:var(--card)}
+input[type="range"]{width:100%;height:4px;margin:7px 0;appearance:none;border-radius:2px;background:var(--bd-strong);cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{appearance:none;width:16px;height:16px;border:2px solid var(--card);border-radius:50%;background:var(--bl);box-shadow:0 0 0 1px var(--bd-strong)}
+input[type="range"]::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--card);border-radius:50%;background:var(--bl);box-shadow:0 0 0 1px var(--bd-strong)}
+.range-scale{display:flex;justify-content:space-between;color:var(--mut);font-size:9.5px}
+.toggle-list{display:grid;gap:0;padding:5px 9px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 5px;color:var(--fg);font-size:12px;font-weight:650;cursor:pointer}.toggle-row+ .toggle-row{border-top:1px solid var(--bd)}
+.switch{position:relative;width:34px;height:20px;flex:0 0 auto}.switch input{position:absolute;opacity:0;pointer-events:none}.switch span{position:absolute;inset:0;border-radius:999px;background:var(--bd-strong);transition:.15s}.switch span::after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s}.switch input:checked+span{background:var(--gr)}.switch input:checked+span::after{transform:translateX(14px)}
+.draw-button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:10px 13px;border:1px solid var(--bd-strong);border-radius:7px;background:var(--card);color:var(--heading);font-size:12px;font-weight:750;cursor:pointer;transition:background .15s ease}.draw-button:hover{background:var(--soft)}.draw-button svg{width:15px;height:15px}
+.live-decision{min-height:104px;padding:13px;border:1px solid var(--bd);border-radius:8px;background:var(--soft);font-size:11px;line-height:1.55}.live-decision .empty-state{display:flex;min-height:76px;align-items:center;justify-content:center;text-align:center;color:var(--mut)}.decision-coords{color:var(--mut);font:11px var(--mono)}.decision-result{display:flex;align-items:center;gap:7px;margin:7px 0}.decision-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-weight:850}.decision-badge.plus{color:var(--ac);background:color-mix(in srgb,var(--ac) 12%,transparent)}.decision-badge.minus{color:var(--bl);background:color-mix(in srgb,var(--bl) 12%,transparent)}.prob-bar{display:flex;height:5px;margin:7px 0;overflow:hidden;background:var(--bd)}.prob-plus{background:var(--ac)}.prob-minus{background:var(--bl)}
+.metrics-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}.metric{padding:13px 15px;border:1px solid var(--bd);border-radius:7px;background:var(--soft)}.metric small{display:block;color:var(--mut);font-size:10px;font-weight:750;letter-spacing:.055em;text-transform:uppercase}.metric strong{display:block;margin-top:3px;font:750 18px/1.3 var(--mono)}.metric--bayes strong{color:var(--ac)}.metric--wiener strong{color:var(--gr)}.metric--filter strong{color:var(--bl);font-size:12px;margin-top:7px}
+.try-list{counter-reset:try;display:grid;grid-template-columns:repeat(2,1fr);gap:10px;padding:0;margin:20px 0;list-style:none}.try-list li{position:relative;padding:12px 12px 12px 38px;border-left:2px solid var(--bd-strong);background:var(--soft);color:var(--mut);font-size:13px}.try-list li::before{counter-increment:try;content:counter(try);position:absolute;left:12px;top:12px;color:var(--purple);font-size:11px;font-weight:900}
+.compare-diagrams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0}.decision-panel{padding:15px;border:1px solid var(--bd);border-radius:9px;background:var(--card)}.decision-panel header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:11px}.decision-panel header strong{font-size:13px}.decision-panel header span{color:var(--mut);font-size:9.5px;font-weight:750;text-transform:uppercase;letter-spacing:.055em}.decision-panel svg{display:block;width:100%;border:1px solid var(--bd);border-radius:6px;background:var(--soft)}
+details{background:transparent;border-bottom:1px solid var(--bd);margin:0;padding:0 2px}
+details:first-of-type{border-top:1px solid var(--bd)}details[open]{padding-bottom:13px}summary{position:relative;cursor:pointer;font-weight:700;color:var(--heading);padding:14px 34px 14px 0;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";position:absolute;right:3px;top:11px;display:grid;place-items:center;width:25px;height:25px;color:var(--bl);font-size:18px;line-height:1;transition:transform .15s ease}details[open] summary::after{transform:rotate(45deg)}
+.o{color:var(--ac)}.b{color:var(--bl)}.g{color:var(--gr)}
+.page-footer{margin:72px 0 0;padding:24px 0 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;gap:18px;color:var(--mut);font-size:12px}.page-footer a{text-decoration:none;font-weight:750}
+@media (max-width:900px){.brand span:last-child{display:none}.hero{grid-template-columns:1fr;gap:36px;padding:48px 0}.hero-visual{max-width:580px}.lab-grid{grid-template-columns:1fr}.lab-controls{grid-template-columns:repeat(2,minmax(0,1fr))}.live-decision{grid-column:1/-1}.draw-button{min-height:44px}.signal-flow svg{min-width:590px}}
+@media (max-width:680px){body{font-size:15.5px}.nav-shell{height:60px;padding:0 14px;gap:8px}.brand-mark{width:30px;height:30px}.nav-links{padding-inline:6px}.nav-links a{font-size:11px;padding:6px 7px}main{padding:0 16px 64px}.hero{margin:0 0 36px;padding:40px 0;gap:28px}.hero-meta{flex-wrap:wrap}.hero-visual{padding:6px}h2{margin-top:56px;padding-top:22px}.approach-grid,.compare-diagrams,.notation-grid{grid-template-columns:1fr}.comparison-strip{align-items:flex-start}.diagram-card{padding:14px}.diagram-head{display:block}.diagram-note{margin-top:5px;text-align:left}.concept-flow{grid-template-columns:1fr}.concept-operator{text-align:center;transform:rotate(90deg)}.control-inline{width:100%;align-items:stretch;flex-direction:column}.control-inline select{width:100%}.lab-card{padding:12px}.lab-head{display:block}.legend{justify-content:flex-start;margin-top:12px}.lab-controls{grid-template-columns:1fr}.live-decision{grid-column:auto}.metrics-grid{grid-template-columns:repeat(2,1fr)}.metric--filter{grid-column:1/-1}.try-list{grid-template-columns:1fr}.f{padding:14px;font-size:12px}.page-footer{display:block}.matrix-scroll{margin-inline:-8px}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
+@media print{.site-nav,.reading-progress,.hero-actions,.theme-toggle{display:none!important}body{background:#fff;color:#222}main{max-width:none}.hero,.diagram-card,.lab-card,h2{box-shadow:none;break-inside:avoid}.hero{margin-top:0}.plot-wrap{max-width:520px}.box,.f,details{break-inside:avoid}}
+</style></head><body>
+<div class="reading-progress" id="progress" aria-hidden="true"></div>
+<nav class="site-nav" aria-label="Navigation du chapitre"><div class="nav-shell">
+<a class="brand" href="#intro" aria-label="TNS — retour au début"><span class="brand-mark">β</span><span>TNS · Classification</span></a>
+<div class="nav-links"><a href="#intro">Idée générale</a><a href="#pb">1. Problème</a><a href="#wiener">2. Wiener</a><a href="#classif">3. Classes</a><a href="#bayes">4. Bayes/MAP</a><a href="#vrais">5. Vraisemblance</a><a href="#lab">6. Labo</a><a href="#fron">7. Frontière</a><a href="#ex2">8. Non linéaire</a><a href="#gloss">Glossaire</a></div>
+<button class="theme-toggle" id="theme" type="button" aria-label="Activer le thème sombre" title="Changer de thème"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="theme-icon" d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></svg></button>
+</div></nav>
+<main>
+<header class="hero">
+<div class="hero-copy">
+<p class="eyebrow">Traitement numérique du signal · Chapitre 3</p>
+<h1>Classification et filtrage <span class="title-accent">bayésien</span></h1>
+<p class="sub">Chapitre 3 du cours TNS (R. Amara) expliqué pas à pas, en français simple, avec exemples et un laboratoire interactif.</p>
+<div class="hero-actions"><a class="primary-action" href="#lab">Aller au laboratoire <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><div class="hero-meta"><span>8 sections</span><span>simulation interactive</span></div></div>
+</div>
+<figure class="hero-visual" aria-label="Aperçu d’une frontière bayésienne séparant deux classes">
+<svg viewBox="0 0 440 340" role="img" aria-labelledby="heroPlotTitle heroPlotDesc">
+<title id="heroPlotTitle">Nuages de points et frontière de décision</title><desc id="heroPlotDesc">Des représentants orange et bleus sont séparés par une frontière courbe.</desc>
+<defs><pattern id="heroGrid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="var(--bd)" stroke-width="1"/></pattern><marker id="heroArrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto"><path d="M0 0 7 3.5 0 7Z" fill="var(--mut)"/></marker></defs>
+<rect x="1" y="1" width="438" height="338" rx="8" fill="var(--soft)" stroke="var(--bd)"/>
+<rect x="53" y="27" width="350" height="245" fill="url(#heroGrid)"/>
+<path d="M53 272H412M53 272V18" fill="none" stroke="var(--mut)" stroke-width="1.3" marker-end="url(#heroArrow)"/>
+<text x="405" y="291" text-anchor="end" font-size="11" font-weight="700" fill="var(--mut)">x(n)</text><text x="28" y="31" font-size="11" font-weight="700" fill="var(--mut)">x(n−1)</text>
+<path d="M76 52C149 60 153 126 218 147S300 204 375 257" fill="none" stroke="var(--card)" stroke-width="8"/><path d="M76 52C149 60 153 126 218 147S300 204 375 257" fill="none" stroke="var(--purple)" stroke-width="2.5"/>
+<g fill="var(--ac)" stroke="var(--card)" stroke-width="3"><circle cx="278" cy="72" r="7"/><circle cx="337" cy="91" r="7"/><circle cx="286" cy="126" r="7"/><circle cx="351" cy="147" r="7"/><circle cx="245" cy="98" r="7"/></g>
+<g stroke="var(--bl)" stroke-width="4" stroke-linecap="square"><path d="m91 160 12 12m0-12-12 12"/><path d="m136 208 12 12m0-12-12 12"/><path d="m84 228 12 12m0-12-12 12"/><path d="m169 180 12 12m0-12-12 12"/><path d="m176 238 12 12m0-12-12 12"/></g>
+<path d="M63 307H82" stroke="var(--purple)" stroke-width="2.5"/><text x="89" y="311" font-size="10.5" font-weight="650" fill="var(--mut)">frontière MAP</text><circle cx="207" cy="307" r="5" fill="var(--ac)"/><text x="219" y="311" font-size="10.5" font-weight="650" fill="var(--mut)">classe ℰ⁺</text><path d="m308 302 10 10m0-10-10 10" stroke="var(--bl)" stroke-width="3"/><text x="327" y="311" font-size="10.5" font-weight="650" fill="var(--mut)">classe ℰ⁻</text>
+</svg>
+</figure>
+</header>
+
+<h2 id="intro">Idée générale en 30 secondes</h2>
+<p>Quelqu’un t’envoie des <b>0/1 déguisés en +1/−1</b> à travers un câble. Le câble <b>mélange</b> les symboles entre eux (chaque symbole « bave » sur les voisins) et ajoute du <b>bruit</b>. À l’arrivée tu reçois un signal brouillé et tu veux retrouver les symboles d’origine. Le cours montre <b>deux façons</b> de le faire :</p>
+<div class="approach-grid">
+<article class="approach-card approach-card--linear"><div class="approach-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19 20 5M5 7h5v5M14 14h5v5"/></svg></div><h3>Le filtre de Wiener</h3><p>On calcule un filtre linéaire qui « défait » le mélange et sépare les groupes avec une droite.</p></article>
+<article class="approach-card approach-card--bayes"><div class="approach-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="17" r="3"/><path d="M3 19c4-7 14-7 18-14"/></svg></div><h3>La classification bayésienne</h3><p>On choisit le groupe le plus probable avec la meilleure frontière possible — souvent une courbe.</p></article>
+</div>
+<div class="comparison-strip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 17h16M8 3 4 7l4 4m8 2 4 4-4 4"/></svg><span><b>Le fil rouge :</b> comparer une décision linéaire simple à une décision probabiliste plus souple.</span></div>
+
+<h2 id="pb">1. Le problème : la déconvolution</h2>
+<aside class="notation-box" aria-labelledby="notation-title">
+<h3 id="notation-title">Repères de notation — avant de commencer</h3>
+<p>Une lettre seule peut représenter un nombre, tandis qu’une suite de nombres regroupés entre crochets forme un vecteur.</p>
+<dl class="notation-grid">
+<div><dt>n</dt><dd>Indice de temps discret : n est le numéro entier de l’échantillon courant, pas le nombre d’échantillons.</dd></div>
+<div><dt>k</dt><dd>Indice de retard : d(n−k) est le symbole émis k instants avant d(n).</dd></div>
+<div><dt>x(n) / x<sub>M</sub>(n)</dt><dd>x(n) est un seul échantillon reçu. <b>x<sub>M</sub>(n)</b> = [x(n), …, x(n−M+1)]ᵀ regroupe M échantillons reçus.</dd></div>
+<div><dt>M</dt><dd>Nombre d’échantillons reçus regroupés pour prendre une décision ; c’est aussi la longueur du filtre de Wiener dans ce chapitre.</dd></div>
+<div><dt>c<sub>k</sub> et P</dt><dd>c<sub>k</sub> est le poids appliqué au retard k. P est l’<b>ordre du canal</b> : le plus grand retard dont le coefficient est non nul. Le canal garde donc la mémoire des P symboles précédents.</dd></div>
+<div><dt>σ<sub>v</sub> / σ<sub>v</sub>²</dt><dd>Écart-type du bruit / variance (puissance) du bruit. σ<sub>v</sub> est réglé dans le laboratoire.</dd></div>
+</dl>
+<p class="notation-note"><b>À ne pas confondre :</b> un canal d’ordre P possède <b>P + 1 coefficients</b>, de c₀ à c<sub>P</sub>. Ainsi, c₀, c₁, c₂ donnent P = 2. M est un choix d’observation indépendant de P et peut changer d’un exemple à l’autre.</p>
+</aside>
+<figure class="diagram-card signal-flow">
+<div class="diagram-head"><div><span class="diagram-kicker">Chaîne de transmission</span><strong>Du symbole émis au signal observé</strong></div><span class="diagram-note">Le canal mélange les symboles ; le bruit perturbe ensuite le résultat.</span></div>
+<div class="diagram-scroll"><svg viewBox="0 0 900 230" role="img" aria-labelledby="signalTitle signalDesc">
+<title id="signalTitle">Chaîne de transmission bruitée</title><desc id="signalDesc">Le symbole d de n traverse le canal c, est additionné au bruit v de n, puis devient le signal reçu x de n.</desc>
+<defs><marker id="arrowSignal" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto"><path d="M0 0 8 4 0 8Z" fill="var(--mut)"/></marker></defs>
+<path d="M170 112H265M505 112h61M634 112h106M600 192v-42" fill="none" stroke="var(--mut)" stroke-width="2" marker-end="url(#arrowSignal)"/>
+<g><rect x="30" y="72" width="140" height="80" rx="8" fill="var(--soft)" stroke="var(--bd-strong)"/><text x="100" y="106" text-anchor="middle" font-size="18" font-weight="800">d(n)</text><text x="100" y="127" text-anchor="middle" font-size="11" class="muted-text">symbole émis · ±1</text></g>
+<g><rect x="265" y="55" width="240" height="114" rx="8" fill="var(--soft)" stroke="var(--bd-strong)"/><text x="385" y="82" text-anchor="middle" font-size="12" font-weight="800" fill="var(--bl)">CANAL c</text><path d="M315 137v-20m28 20V96m28 41v-30m28 30V82m28 55v-17m28 17v-34m28 34v-12" stroke="var(--purple)" stroke-width="6"/><text x="385" y="156" text-anchor="middle" font-size="10.5" class="muted-text">convolution · mélange temporel</text></g>
+<g><circle cx="600" cy="112" r="34" fill="var(--card)" stroke="var(--bd-strong)"/><path d="M586 112h28M600 98v28" stroke="var(--heading)" stroke-width="2.5"/><text x="600" y="66" text-anchor="middle" font-size="10.5" class="muted-text">addition</text></g>
+<g><rect x="531" y="192" width="138" height="32" rx="6" fill="var(--soft)" stroke="var(--bd)"/><path d="M544 208c6-11 11 11 17 0s11 11 17 0 11 11 17 0" fill="none" stroke="var(--bl)" stroke-width="2"/><text x="610" y="212" font-size="11.5" font-weight="700">v(n) · bruit</text></g>
+<g><rect x="740" y="72" width="130" height="80" rx="8" fill="var(--soft)" stroke="var(--gr)" stroke-width="1.5"/><text x="805" y="106" text-anchor="middle" font-size="18" font-weight="800" fill="var(--gr)">x(n)</text><text x="805" y="127" text-anchor="middle" font-size="11" class="muted-text">signal reçu</text></g>
+</svg></div><figcaption>Modèle étudié : <b>x(n) = (c ∗ d)(n) + v(n)</b>. L’objectif est de remonter de l’échantillon reçu x(n) vers le symbole émis d(n).</figcaption>
+</figure>
+<ul>
+<li><b>d(n)</b> : les <b>symboles émis</b>, ici binaires : +1 ou −1. <b>i.i.d.</b> = « indépendants et identiquement distribués » : chaque symbole est tiré au hasard, indépendamment des autres, avec la même loi (ici 50 % de +1, 50 % de −1).</li>
+<li><b>Signaux mis en jeu : SSL</b> (stationnaires au sens large) : leur moyenne est constante et leur corrélation dépend seulement de l’écart entre deux instants, pas de l’instant absolu. Cette hypothèse permet d’utiliser le filtre de Wiener.</li>
+<li><b>c = [c₀, c₁, …, c<sub>P</sub>]ᵀ</b> : la <b>réponse impulsionnelle du canal</b>, supposée connue. Chaque coefficient c<sub>k</sub> indique combien le symbole retardé d(n−k) contribue à x(n).</li>
+<li><b>v(n)</b> : le <b>bruit</b>, ici un <b>BBGN</b> (bruit blanc gaussien) noté <i>N(0, σ<sub>v</sub>²)</i>. N(m, s²) désigne une loi normale de moyenne m et de variance s² ; « blanc » signifie que les échantillons de bruit sont non corrélés.</li>
+<li><b>x(n)</b> : l’échantillon que l’on <b>observe</b> à l’instant n. <b>d̂(n)</b> (« d chapeau ») : une <b>estimation</b>, encore réelle, du symbole d(n).</li></ul>
+<div class="f">x(n) = (c ∗ d)(n) + v(n)
+     = ∑<sub>k=0</sub><sup>P</sup> c<sub>k</sub>·d(n−k) + v(n)</div>
+<p>Le symbole <b>∑</b> signifie « additionner tous les termes » pour k allant de 0 à P. Cette somme est la <b>convolution</b>, notée <b>∗</b> : chaque sortie combine le symbole actuel et P symboles passés. Ce mélange temporel s’appelle aussi <b>interférence entre symboles</b>. <b>Déconvoluer</b> = tenter de défaire ce mélange.</p>
+<div class="box tip"><b>Exemple :</b> c = (1 ; 0,5) est un canal d’ordre P = 1, donc à deux coefficients. Si d(n)=+1 et d(n−1)=−1, alors x(n) = 1·1 + 0,5·(−1) = 0,5 (+ bruit). Le symbole précédent « pollue » la valeur reçue.</div>
+
+<h2 id="wiener">2. Approche ① : le filtre de Wiener</h2>
+<p>Un <b>filtre RIF</b> (à réponse impulsionnelle finie) de longueur M utilise le vecteur <b>x<sub>M</sub>(n) = [x(n), …, x(n−M+1)]ᵀ</b>. Ses M poids sont regroupés dans <b>g = [g₀, …, g<sub>M−1</sub>]ᵀ</b>, et il calcule d̂(n) = gᵀx<sub>M</sub>(n), une somme pondérée. L’exposant <b>ᵀ</b> signifie <b>transposée</b> : il transforme ici un vecteur colonne en ligne pour effectuer le produit scalaire.</p>
+<p>Le « meilleur » vecteur <b>g<sub>opt</sub></b> minimise l’<b>erreur quadratique moyenne</b> E[(d(n)−d̂(n))²] : les grandes erreurs sont pénalisées par le carré, puis moyennées par l’espérance E[·]. Cette optimisation, dite des <b>moindres carrés</b>, conduit aux équations de <b>Wiener–Hopf</b> :</p>
+<div class="f">R<sub>x</sub> · g<sub>opt</sub> = r<sub>dx</sub></div>
+<ul><li><b>R<sub>x</sub> = E[x<sub>M</sub>x<sub>M</sub>ᵀ]</b> : <b>matrice de corrélation</b> M × M du signal reçu (E = espérance = moyenne statistique). Son entrée (i,j) mesure la ressemblance statistique entre deux composantes du vecteur reçu.</li>
+<li><b>r<sub>dx</sub> = E[d(n)·x<sub>M</sub>(n)]</b> : vecteur d’<b>intercorrélation</b> de longueur M entre ce que l’on veut retrouver, d(n), et ce que l’on observe.</li></ul>
+<p>Question du cours : comment s’expriment R<sub>x</sub> et r<sub>dx</sub> ? Réponse en 4 étapes.</p>
+<h3>Étape A – Écrire x sous forme matricielle</h3>
+<div class="box"><b>M et P mesurent deux choses différentes.</b> M est le nombre de sorties reçues empilées dans x<sub>M</sub>(n). P est le retard maximal du canal ; sa réponse possède P+1 coefficients. Ensemble, les M sorties dépendent de <b>M+P symboles</b>, et la matrice du canal a donc M lignes et M+P colonnes.</div>
+<p>Cas du cours : <b>M = 3</b> échantillons observés, et <b>P = 2</b>, donc un canal à P+1 = 3 coefficients (c₀, c₁, c₂). Comme x(n), x(n−1), x(n−2) font intervenir d(n) jusqu’à d(n−4), il y a M+P = <b>5 symboles</b> en jeu :</p>
+<figure class="diagram-card">
+<div class="diagram-head"><div><span class="diagram-kicker">Vue matricielle</span><strong>La convolution devient un produit</strong></div><span class="diagram-note">Chaque ligne décale les coefficients du canal d’une position.</span></div>
+<div class="matrix-scroll"><div class="matrix-equation">
+<div class="matrix-unit"><div class="matrix matrix--3x1"><span>x(n)</span><span>x(n−1)</span><span>x(n−2)</span></div><span class="matrix-name">x<sub>M</sub>(n) · M × 1</span></div>
+<span class="equation-symbol">=</span>
+<div class="matrix-unit"><div class="matrix matrix--3x5"><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span><span class="zero">0</span><span class="zero">0</span><span class="zero">0</span><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span><span class="zero">0</span><span class="zero">0</span><span class="zero">0</span><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span></div><span class="matrix-name">CC · M × (M+P)</span></div>
+<span class="equation-symbol">×</span>
+<div class="matrix-unit"><div class="matrix matrix--5x1"><span>d(n)</span><span>d(n−1)</span><span>d(n−2)</span><span>d(n−3)</span><span>d(n−4)</span></div><span class="matrix-name">D<sub>Π</sub>(n) · (M+P) × 1</span></div>
+<span class="equation-symbol">+</span>
+<div class="matrix-unit matrix-unit--noise"><div class="matrix matrix--3x1"><span>v(n)</span><span>v(n−1)</span><span>v(n−2)</span></div><span class="matrix-name">v<sub>M</sub>(n) · M × 1</span></div>
+</div></div><figcaption>Notation compacte : <b>x<sub>M</sub>(n) = CC · D<sub>Π</sub>(n) + v<sub>M</sub>(n)</b>. Les dimensions compatibles expliquent la taille de chaque objet.</figcaption>
+</figure>
+<p><b>CC</b> (<i>channel matrix</i>) est la matrice qui réalise la convolution. <b>D<sub>Π</sub>(n)</b> (<i>channel state</i>) est le vecteur des M+P symboles qui influencent l’observation ; Π est seulement une étiquette employée par le cours, pas une multiplication. Dans les calculs ci-dessous, <b>D</b>, <b>x</b> et <b>v</b> abrègent respectivement D<sub>Π</sub>(n), x<sub>M</sub>(n) et v<sub>M</sub>(n).</p>
+<h3>Étape B – Calculer R<sub>x</sub></h3>
+<div class="f">R<sub>x</sub> = E[(CC·D + v)(Dᵀ·CCᵀ + vᵀ)]
+    = CC·E[D Dᵀ]·CCᵀ + CC·E[D vᵀ] + E[v Dᵀ]·CCᵀ + E[v vᵀ]</div>
+<p>Les deux <b>termes croisés</b> — ceux qui mélangent D et v — valent <b>0</b> : symboles et bruit sont indépendants et de moyenne nulle (E[D vᵀ] = E[D]·E[vᵀ] = 0). Il reste E[D Dᵀ] = R<sub>d</sub>, la matrice de corrélation des symboles, et E[v vᵀ] = σ<sub>v</sub>²·I<sub>M</sub> pour un bruit blanc.</p>
+<h3>Étape C – Calculer R<sub>d</sub></h3>
+<div class="f">E[d(n)]  = 1·½ + (−1)·½ = 0
+E[d²(n)] = 1²·½ + (−1)²·½ = 1
+E[d(n)d(n−k)] = E[d(n)]·E[d(n−k)] = 0   pour k ≠ 0  (indépendance)
+⇒ R<sub>d</sub> = σ<sub>d</sub>²·I₅ = I₅   (σ<sub>d</sub>² = 1)</div>
+<p><b>σ<sub>d</sub>²</b> est la variance des symboles, ici égale à 1. <b>I<sub>q</sub></b> est la matrice identité q × q : des 1 sur la diagonale et 0 ailleurs. I₅ correspond donc aux cinq symboles de D, tandis que I₃ correspond aux M = 3 observations. Ainsi : <b>R<sub>x</sub> = CC·CCᵀ + σ<sub>v</sub>²·I₃</b>.</p>
+<h3>Étape D – Calculer r<sub>dx</sub> et g<sub>opt</sub></h3>
+<p>Dans E[d(n)·x<sub>M</sub>(n)], seul le terme c₀·d(n)² de la première composante survit ; tous les autres produits contiennent des symboles indépendants :</p>
+<div class="f">r<sub>dx</sub> = [c₀ ; 0 ; 0]ᵀ
+g<sub>opt</sub> = (CC·CCᵀ + σ<sub>v</sub>²·I₃)⁻¹ · [c₀ ; 0 ; 0]ᵀ</div>
+<p>L’exposant <b>⁻¹</b> désigne l’<b>inverse d’une matrice</b> : A⁻¹A = I. La sortie d̂(n) = g<sub>opt</sub>ᵀx<sub>M</sub>(n) est une estimation réelle, pas forcément ±1. On en déduit la <b>décision dure</b> d̃(n) = Sign(d̂(n)) : +1 si la sortie est positive, −1 si elle est négative. Toute cette correction de la distorsion du canal s’appelle l’<b>égalisation</b> (<i>equalization</i>).</p>
+
+<h2 id="classif">3. Approche ② : voir ça comme de la classification</h2>
+<p><b>Classifier</b> = ranger un vecteur d’observation dans une <b>classe</b> (un groupe). Ici, <b>ℰ⁺</b> contient les observations x<sub>M</sub>(n) produites lorsque d(n)=+1, et <b>ℰ⁻</b> celles produites lorsque d(n)=−1. Le symbole ℰ se lit « ensemble ».</p>
+<h3>Cas sans bruit</h3>
+<p>Pour cette visualisation, on prend <b>M = 2</b> observations et un canal à deux coefficients, donc <b>P = 1</b>. Le vecteur d’état contient alors M+P = <b>3 symboles</b> : D<sub>Π</sub>(n) = [d(n), d(n−1), d(n−2)]ᵀ. M vaut ici 2 — et non 3 comme dans la dérivation précédente — parce que l’on veut représenter les observations dans un plan.</p>
+<p>Sans bruit, x<sub>2</sub>(n) = CC·D<sub>Π</sub>(n) ne peut prendre qu’un <b>nombre fini de valeurs</b>. Les trois symboles binaires donnent 2³ = <b>8 configurations</b> : quatre avec d(n)=+1, notées D⁺<sub>i</sub>, et quatre avec d(n)=−1, notées D⁻<sub>i</sub>. L’indice <b>i ∈ {1,2,3,4}</b> numérote les configurations dans chaque classe. Chaque état donne un point x⁺<sub>i</sub> = CC·D⁺<sub>i</sub> ou x⁻<sub>i</sub> = CC·D⁻<sub>i</sub> : c’est un <b>représentant</b>, aussi appelé <b>prototype</b>, c’est-à-dire la position idéale sans bruit.</p>
+<div class="control-inline"><label for="sel0">Choisir le canal</label><select id="sel0"><option value="1">Exemple 1 · CC = [[1, ½, 0], [0, 1, ½]]</option><option value="2">Exemple 2 · CC = [[1, 2, 0], [0, 1, 2]]</option></select></div>
+<div class="wrap"><table id="tab"></table></div>
+<p>La notation <b>x ∈ ℰ⁺</b> se lit « x appartient à la classe ℰ⁺ ». Classifier x<sub>2</sub>(n), c’est décider à laquelle des deux classes il appartient, donc retrouver d(n).</p>
+<h3>Cas avec bruit</h3>
+<p>Maintenant x<sub>2</sub>(n) = CC·D<sub>Π</sub>(n) + v<sub>2</sub>(n) : on reçoit un représentant <b>plus un décalage aléatoire</b>. Au lieu de points isolés, on voit des <b>nuages</b>. Un <b>motif</b> est ici une observation bruitée à classifier. Les nuages peuvent se chevaucher : on ne peut plus être sûr à 100 %, d’où le besoin des probabilités.</p>
+
+<h2 id="bayes">4. Classification bayésienne : le critère MAP</h2>
+<aside class="notation-box" aria-labelledby="prob-notation-title">
+<h3 id="prob-notation-title">Probabilité ou densité ?</h3>
+<p>La distinction rend les formules plus faciles à lire. Dans cette partie, <b>x seul abrège le vecteur observé x<sub>M</sub>(n)</b> ; il ne désigne donc pas uniquement l’échantillon scalaire x(n).</p>
+<dl class="notation-grid">
+<div><dt>P(A)</dt><dd>Probabilité d’un événement discret A, par exemple P(d=+1).</dd></div>
+<div><dt>p(x)</dt><dd>Densité de l’observation continue x : plus p(x) est grand, plus une petite région autour de x est probable. Ce n’est pas un pourcentage — une probabilité est une <b>aire</b> sous la courbe.</dd></div>
+<div><dt>A | B</dt><dd>Se lit « A sachant B » : B est l’information déjà observée.</dd></div>
+<div><dt>d / a</dt><dd>d est le symbole inconnu ; a ∈ {−1,+1} est une valeur candidate comparée par l’algorithme.</dd></div>
+</dl>
+<figure class="density-figure">
+<svg viewBox="0 0 440 158" role="img" aria-labelledby="density-title density-desc">
+<title id="density-title">Densité et probabilité : hauteur contre aire</title>
+<desc id="density-desc">Une courbe en cloche représente la densité p. En x, la hauteur de la courbe vaut p(x). L’aire d’une fine bande de largeur dx sous la courbe vaut environ p(x) fois dx : c’est cette aire qui est une probabilité.</desc>
+<path d="M70 118C120 118 145 112 165 92C185 72 190 30 220 30C250 30 255 72 275 92C295 112 320 118 370 118" fill="none" stroke="var(--bl)" stroke-width="2" stroke-linecap="round"/>
+<path d="M237 118V33Q245 36 253 39V118Z" fill="var(--bl)" opacity=".2"/>
+<line x1="245" y1="118" x2="245" y2="36" stroke="var(--bl)" stroke-width="1.2" stroke-dasharray="3 3"/>
+<line x1="60" y1="118" x2="380" y2="118" stroke="var(--bd-strong)" stroke-width="1.2"/>
+<path d="M251 36.3H268L277 50" fill="none" stroke="var(--mut)" stroke-width=".8"/>
+<text x="281" y="54" font-size="13" fill="var(--heading)">hauteur p(x)</text>
+<path d="M237 126v4m16-4v4M237 128h16" stroke="var(--mut)" stroke-width="1"/>
+<text x="245" y="143" font-size="12" fill="var(--mut)" text-anchor="middle">dx</text>
+<text x="245" y="110" font-size="12.5" font-weight="750" fill="var(--heading)" text-anchor="middle">x</text>
+</svg>
+<figcaption>La <b>hauteur</b> de la courbe vaut p(x). La <b>probabilité</b> de tomber dans une petite largeur dx autour de x est l’<b>aire</b> de la bande : ≈ p(x)·dx.</figcaption>
+</figure>
+<p class="density-explain"><b>Pourquoi une densité et pas une probabilité ?</b> Pour une grandeur continue, la probabilité de tomber <i>exactement</i> sur une valeur précise est nulle : il existe une infinité de valeurs possibles. On ne peut donc pas lire p(x) comme « 30 % de chances d’obtenir exactement x ». Ce qui se calcule, c’est la probabilité de tomber dans un petit intervalle de largeur dx autour de x : elle vaut environ p(x)·dx, soit l’aire de la bande sous la courbe.</p>
+<p class="density-explain"><b>Conséquence :</b> la densité peut dépasser 1 sans problème ; c’est seulement l’aire totale sous la courbe qui vaut 1. Pour classer, les valeurs absolues importent peu : on compare les densités des deux classes, pondérées par leurs a priori. À a priori égal, une densité deux fois plus grande rend l’observation deux fois plus plausible sous cette classe.</p>
+<p class="notation-note"><b>Même lettre, deux rôles :</b> P sans parenthèses est l’ordre du canal ; P(A), avec un événement entre parenthèses, est une probabilité. La covariance sera notée Σ pour éviter une troisième signification.</p>
+</aside>
+<p><b>Question :</b> selon quel critère décider ? Avec un <b>coût 0–1</b> — coût 0 si la décision est juste, 1 si elle est fausse — le <b>risque bayésien conditionnel</b> est la probabilité de se tromper après avoir observé x<sub>M</sub>(n). On choisit la valeur a qui la minimise :</p>
+<div class="f">d̂(n) = argmin<sub>a ∈ {−1,+1}</sub> P(a ≠ d(n) | x<sub>M</sub>(n))</div>
+<p><b>argmin</b> renvoie la valeur de a qui donne le minimum, et non la valeur du minimum elle-même. Minimiser ce risque revient à <b>maximiser la probabilité a posteriori</b> :</p>
+<div class="f">d̂<sub>MAP</sub>(n) = argmax<sub>a ∈ {−1,+1}</sub> P(d(n)=a | x<sub>M</sub>(n))</div>
+<p><b>argmax</b> renvoie de même la valeur qui donne le maximum. <b>MAP</b> signifie <i>Maximum A Posteriori</i>. En clair : <b>« parmi +1 et −1, lequel est le plus probable après avoir vu le vecteur reçu ? »</b> d(n) est l’inconnue à estimer ; x<sub>M</sub>(n) contient les données mesurées.</p>
+<h3>Comment calculer P(d | x) ? La formule de Bayes</h3>
+<div class="f">                 p(x | d) · P(d)
+P(d | x)  =  ─────────────────
+                    p(x)
+ a posteriori = vraisemblance × a priori / évidence</div>
+<figure class="diagram-card">
+<div class="diagram-head"><div><span class="diagram-kicker">Lecture de Bayes</span><strong>Deux informations se combinent</strong></div><span class="diagram-note">La normalisation p(x) met le résultat à l’échelle, sans changer le gagnant.</span></div>
+<div class="concept-flow">
+<div class="concept-node concept-node--likelihood"><small>Ce que montrent les données</small><strong>p(x | d)</strong><span>Vraisemblance : x ressemble-t-il à cette classe ?</span></div>
+<div class="concept-operator" aria-hidden="true">×</div>
+<div class="concept-node concept-node--prior"><small>Ce que l’on savait avant</small><strong>P(d)</strong><span>A priori : cette classe est-elle fréquente ?</span></div>
+<div class="concept-operator" aria-hidden="true">→</div>
+<div class="concept-node concept-node--posterior"><small>Décision mise à jour</small><strong>P(d | x)</strong><span>A posteriori : la probabilité après observation.</span></div>
+</div><div class="normalizer">÷ p(x) · constante de normalisation commune aux classes</div>
+<figcaption>Le critère MAP retient la classe dont la probabilité a posteriori est la plus grande.</figcaption>
+</figure>
+<ul><li><b>Vraisemblance</b> (<i>likelihood</i>) p(x | d) : « si le symbole était d, à quel point l’observation x est-elle plausible ? » On sait la calculer car on connaît le canal et le modèle du bruit.</li>
+<li><b>A priori</b> P(d) : probabilité de la classe <i>avant</i> d’observer x. Ici, par défaut, P(d=+1)=P(d=−1)=½.</li>
+<li><b>Évidence</b> p(x) : densité totale de l’observation, toutes classes confondues. Elle normalise les résultats pour que les probabilités a posteriori somment à 1. Comme elle est identique pour les deux candidats d, elle ne change pas le gagnant.</li></ul>
+<div class="box tip"><b>Cas particulier :</b> si les deux a priori sont égaux (ici ½/½), ils n’influencent pas le classement : <b>MAP = ML</b>. <b>ML</b> signifie <i>Maximum Likelihood</i> : on choisit uniquement la classe qui maximise la vraisemblance. Le laboratoire permet aussi de tester des a priori non uniformes.</div>
+<div class="box"><b>Exemple d’intuition (hors cours) :</b> test médical. Une maladie rare (a priori 1 %) et un test fiable à 90 % : même si le test est positif, l’a posteriori reste modeste car l’a priori est faible. Ici, si les +1 étaient bien plus rares que les −1, il faudrait des observations très « +1 » pour décider +1.</div>
+
+<h2 id="vrais">5. Calculer la vraisemblance dans l’exemple</h2>
+<h3>Marginalisation</h3>
+<p>On veut p(x | d(n)=+1), mais x dépend aussi des symboles passés d(n−1) et d(n−2), qui sont inconnus. La <b>marginalisation</b> consiste à sommer sur toutes leurs valeurs possibles. Ici, i parcourt les quatre états D⁺<sub>i</sub> = [+1, ±1, ±1]ᵀ :</p>
+<div class="f">p(x | d(n)=+1)
+= ∑<sub>i=1</sub><sup>4</sup> p(x | D<sub>Π</sub>=D⁺<sub>i</sub>) · P(D<sub>Π</sub>=D⁺<sub>i</sub> | d(n)=+1)
+= ¼ · ∑<sub>i=1</sub><sup>4</sup> p(x | D<sub>Π</sub>=D⁺<sub>i</sub>)</div>
+<p>Le poids ¼ vient du fait que les quatre états passés sont équiprobables. On effectue exactement la même somme sur les quatre états D⁻<sub>i</sub> pour la classe −1.</p>
+<h3>Une gaussienne autour de chaque représentant</h3>
+<p>Sachant D<sub>Π</sub> = D⁺<sub>i</sub>, on a x = CC·D⁺<sub>i</sub> + v : un représentant fixe plus un bruit. Le vecteur reçu suit donc une <b>loi gaussienne multivariée</b>, notée x ~ N(m, Σ), où <b>~ se lit « suit la loi »</b> et N désigne la loi normale. Ici, sa moyenne est m = x⁺<sub>i</sub> = CC·D⁺<sub>i</sub> et sa matrice de covariance est <b>Σ = σ<sub>v</sub>²I<sub>M</sub></b>. La covariance décrit l’étalement conjoint des composantes ; cette forme diagonale signifie qu’elles ont la même variance et ne sont pas corrélées.</p>
+<p>Pour un vecteur x de dimension M, la densité gaussienne générale est :</p>
+<div class="f">p(x) = 1/√((2π)<sup>M</sup>·det Σ) · exp{ −½ (x − m)ᵀ Σ⁻¹ (x − m) }</div>
+<p><b>det Σ</b> est le déterminant de la covariance, un nombre qui mesure notamment le volume d’étalement. <b>exp(z) = e<sup>z</sup></b> est la fonction exponentielle. Dans le plan du laboratoire, M = 2 et Σ = σ<sub>v</sub>²I₂, donc :</p>
+<div class="f">p(x | D⁺<sub>i</sub>) = 1/(2π σ<sub>v</sub>²) · exp{ −‖x − x⁺<sub>i</sub>‖² / (2σ<sub>v</sub>²) }</div>
+<p>Les doubles barres <b>‖·‖</b> désignent la <b>norme euclidienne</b>, c’est-à-dire la longueur d’un vecteur. Ainsi, ‖x − x⁺<sub>i</sub>‖² est le carré de la distance entre l’observation et le représentant. Plus x est proche de x⁺<sub>i</sub>, plus sa vraisemblance est grande.</p>
+<h3>Récapitulatif : les deux scores</h3>
+<p>On retire les facteurs gaussiens communs aux deux classes, car ils ne changent pas la comparaison. On obtient deux <b>scores non normalisés</b> S₊ et S₋, qui incluent les a priori :</p>
+<div class="f">S₊(x) = P(d=+1) · ∑<sub>i=1</sub><sup>4</sup> exp{ −‖x − x⁺<sub>i</sub>‖² / (2σ<sub>v</sub>²) }
+S₋(x) = P(d=−1) · ∑<sub>i=1</sub><sup>4</sup> exp{ −‖x − x⁻<sub>i</sub>‖² / (2σ<sub>v</sub>²) }</div>
+<p>La <b>constante de normalisation</b>, ou <b>partition</b>, est Z(x) = S₊(x)+S₋(x). Elle transforme les scores en probabilités a posteriori :</p>
+<div class="f">P₊(x) = P(d=+1 | x) = S₊(x)/Z(x)
+P₋(x) = P(d=−1 | x) = S₋(x)/Z(x)
+P₊(x) + P₋(x) = 1</div>
+<p>Ainsi, P₊ et P₋ peuvent être lus comme des pourcentages. Le laboratoire utilise P(d=−1)=1−P(d=+1). <b>Règle de décision :</b></p>
+<div class="f">si P₊ &gt; P₋  →  d̂(n) = +1        si P₊ &lt; P₋  →  d̂(n) = −1</div>
+<p>Autrement dit : <b>chaque représentant « vote » avec une force qui décroît très vite avec la distance, et la classe qui a le plus de poids gagne.</b></p>
+
+<h2 id="lab">6. Laboratoire interactif</h2>
+<p>Le plan affiche le vecteur x₂(n) : axe horizontal = x(n), axe vertical = x(n−1). <span class="o">○ orange = représentants de ℰ⁺ (d=+1)</span>, <span class="b">✕ bleu = représentants de ℰ⁻ (d=−1)</span>. Le fond code P₊(x) : orange signifie +1 probable, bleu −1 probable, et leur limite claire est la frontière MAP. La <b class="g">droite verte</b> est la frontière de Wiener. Les petits points sont des observations bruitées simulées. Un canal <b>séparable</b> permet une séparation par une droite ; dans un canal <b>entrelacé</b>, aucune droite ne sépare tous les prototypes.</p>
+<section class="lab-card" aria-label="Simulateur de classification bayésienne">
+<div class="lab-head"><div><h3>Carte de décision</h3><p>Explore l’espace et compare Bayes au filtre linéaire.</p></div><div class="legend" aria-label="Légende"><span class="legend-item"><i class="legend-dot"></i> ℰ⁺</span><span class="legend-item"><i class="legend-cross"></i> ℰ⁻</span><span class="legend-item"><i class="legend-boundary"></i> Bayes</span><span class="legend-item"><i class="legend-line"></i> Wiener</span></div></div>
+<div class="lab-grid">
+<div class="plot-column"><div class="plot-wrap"><canvas id="cv" width="720" height="720" aria-label="Carte interactive des probabilités et frontières de décision">Ton navigateur ne prend pas en charge le graphique interactif.</canvas><canvas id="hoverCv" width="720" height="720" aria-hidden="true"></canvas></div><p class="plot-help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s7-4.3 7-12a7 7 0 1 0-14 0c0 7.7 7 12 7 12Z"/><circle cx="12" cy="10" r="2"/></svg> Survole ou touche la carte pour tester une observation.</p></div>
+<aside class="lab-controls" aria-label="Paramètres du laboratoire">
+<div class="control-block"><div class="control-topline"><label for="sel">Canal</label></div><select id="sel"><option value="1">c=(1 ; 0,5) · séparable</option><option value="2">c=(1 ; 2) · entrelacé</option></select></div>
+<div class="control-block"><div class="control-topline"><label for="sg">Bruit σ<sub>v</sub> · écart-type</label><output class="value-pill" id="sgv" for="sg">0,40</output></div><input type="range" id="sg" min="0.05" max="2.5" step="0.05" value="0.4"><div class="range-scale"><span>faible</span><span>fort</span></div></div>
+<div class="control-block"><div class="control-topline"><label for="pr">A priori P(d=+1)</label><output class="value-pill" id="prv" for="pr">0,50</output></div><input type="range" id="pr" min="0.05" max="0.95" step="0.05" value="0.5"><div class="range-scale"><span>ℰ⁻ favorisée</span><span>ℰ⁺ favorisée</span></div></div>
+<div class="toggle-list"><label class="toggle-row" for="cw"><span>Droite de Wiener</span><span class="switch"><input type="checkbox" id="cw" checked><span></span></span></label><label class="toggle-row" for="cs"><span>Échantillons bruités</span><span class="switch"><input type="checkbox" id="cs" checked><span></span></span></label></div>
+<button class="draw-button" id="rs" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Nouveau tirage</button>
+<div class="live-decision" id="ro" aria-live="polite"><div class="empty-state">Pointe une zone du graphique pour afficher la décision.</div></div>
+</aside></div>
+<div class="metrics-grid" id="er" aria-live="polite"></div>
+</section>
+<div class="box"><b>Comment lire les métriques ?</b> « Erreur Bayes » et « Erreur Wiener » sont les proportions d’erreurs sur les 320 observations simulées du tirage courant : ce sont des estimations empiriques, donc elles varient avec « Nouveau tirage ». Le couple g = (g₀ ; g₁) contient les deux coefficients du filtre de Wiener utilisé pour tracer la droite verte.</div>
+<p><b>À essayer :</b></p><ol class="try-list"><li><b>Exemple 1, bruit faible :</b> les classes sont bien séparées ; Wiener et Bayes font presque pareil.</li><li><b>Augmente le bruit :</b> les nuages se mélangent et des erreurs apparaissent.</li><li><b>Passe à l’Exemple 2 :</b> la droite de Wiener se trompe davantage que Bayes.</li><li><b>Bouge l’a priori :</b> observe la frontière bayésienne se déplacer.</li></ol>
+
+<h2 id="fron">7. La frontière de décision bayésienne</h2>
+<p>La <b>frontière de décision</b>, notée ∂ℰ (« bord de l’ensemble ℰ »), est l’ensemble des observations où les deux classes sont à égalité : <b>∂ℰ = {x | P₊(x) = P₋(x)}</b>. Les accolades décrivent un ensemble et la barre verticale se lit ici « tel que ». D’un côté, ℰ⁺ = {x | P₊(x) &gt; P₋(x)} ; de l’autre, ℰ⁻ = {x | P₊(x) &lt; P₋(x)}.</p>
+<p>Sous le modèle supposé correct et avec le coût 0–1, cette frontière MAP minimise la <b>probabilité moyenne d’erreur</b>. « Optimale » signifie donc optimale pour ces hypothèses — pas parfaite lorsque les nuages se chevauchent.</p>
+<h3>Influence de σ<sub>v</sub>² (la puissance du bruit)</h3>
+<ul><li><b>σ<sub>v</sub>² petit</b> : les nuages sont de minuscules disques autour des représentants. Les classes sont séparées ; on peut souvent les séparer par une droite : c’est la <b>séparabilité linéaire</b>. Plusieurs droites différentes conviennent alors.</li>
+<li><b>σ<sub>v</sub>² grand</b> : les nuages gonflent, se chevauchent : inévitablement des <b>erreurs de classification</b> aux bords.</li>
+<li>La frontière bayésienne est en général <b>non linéaire</b> (une courbe), car c’est une somme d’exponentielles.</li></ul>
+
+<h2 id="ex2">8. Wiener = frontière linéaire. Est-ce suffisant ?</h2>
+<p>Le filtre de Wiener calcule le <b>score linéaire</b> gᵀx₂(n) = g₀x(n) + g₁x(n−1). Il décide d̃(n)=+1 si ce score est positif, −1 s’il est négatif, et se trouve sur la frontière s’il vaut 0. L’équation g₀x(n) + g₁x(n−1) = 0 est une <b>droite</b>. En dimension supérieure, son équivalent est un <b>hyperplan</b>. La droite coupe ici le plan en deux <b>demi-plans</b>.</p>
+<div class="compare-diagrams" aria-label="Comparaison d’une frontière linéaire et d’une frontière non linéaire">
+<figure class="decision-panel"><header><strong>Wiener</strong><span>frontière linéaire</span></header><svg viewBox="0 0 360 245" role="img" aria-label="Deux groupes séparés par une droite"><defs><pattern id="gridLinear" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="var(--bd)" stroke-width=".7"/></pattern></defs><rect width="360" height="245" fill="url(#gridLinear)"/><path d="M34 211H344M34 211V13" fill="none" stroke="var(--mut)" stroke-width="1"/><text x="338" y="229" font-size="9" fill="var(--mut)">x(n)</text><text x="10" y="20" font-size="9" fill="var(--mut)">x(n−1)</text><path d="M62 207 312 27" stroke="var(--card)" stroke-width="8"/><path d="M62 207 312 27" stroke="var(--gr)" stroke-width="3"/><text x="238" y="73" font-size="9.5" font-weight="700" fill="var(--gr)">gᵀx = 0</text><g fill="var(--ac)" stroke="var(--card)" stroke-width="3"><circle cx="82" cy="54" r="6.5"/><circle cx="132" cy="70" r="6.5"/><circle cx="99" cy="108" r="6.5"/><circle cx="167" cy="47" r="6.5"/></g><g stroke="var(--bl)" stroke-width="3.5"><path d="m219 157 11 11m0-11-11 11"/><path d="m267 128 11 11m0-11-11 11"/><path d="m246 191 11 11m0-11-11 11"/><path d="m301 166 11 11m0-11-11 11"/></g></svg><figcaption>Quand les groupes sont séparables, une droite peut être efficace.</figcaption></figure>
+<figure class="decision-panel"><header><strong>Bayes</strong><span>frontière non linéaire</span></header><svg viewBox="0 0 360 245" role="img" aria-label="Deux groupes entrelacés séparés par une courbe"><defs><pattern id="gridCurve" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="var(--bd)" stroke-width=".7"/></pattern></defs><rect width="360" height="245" fill="url(#gridCurve)"/><path d="M34 211H344M34 211V13" fill="none" stroke="var(--mut)" stroke-width="1"/><text x="338" y="229" font-size="9" fill="var(--mut)">x(n)</text><text x="10" y="20" font-size="9" fill="var(--mut)">x(n−1)</text><path d="M45 49c57 72 91-28 143 31s83 5 142 99" fill="none" stroke="var(--card)" stroke-width="8"/><path d="M45 49c57 72 91-28 143 31s83 5 142 99" fill="none" stroke="var(--purple)" stroke-width="3"/><text x="202" y="93" font-size="9.5" font-weight="700" fill="var(--purple)">P₊ = P₋</text><g fill="var(--ac)" stroke="var(--card)" stroke-width="3"><circle cx="61" cy="27" r="6.5"/><circle cx="135" cy="118" r="6.5"/><circle cx="212" cy="50" r="6.5"/><circle cx="291" cy="142" r="6.5"/></g><g stroke="var(--bl)" stroke-width="3.5"><path d="m84 131 11 11m0-11-11 11"/><path d="m157 39 11 11m0-11-11 11"/><path d="m222 148 11 11m0-11-11 11"/><path d="m293 58 11 11m0-11-11 11"/></g></svg><figcaption>Quand les groupes s’entrelacent, la frontière doit se courber.</figcaption></figure>
+</div>
+<p><b>Séparabilité linéaire</b> : existe-t-il un hyperplan qui sépare parfaitement les deux classes ? Le filtre de Wiener RIF propose un tel hyperplan. Questions à se poser :</p>
+<ol><li>Les classes ℰ⁺ et ℰ⁻ sont-elles linéairement séparables ?</li><li>Quel est le rôle du bruit (il fait gonfler les nuages) ?</li><li>Où est la frontière en fonction de σ<sub>v</sub>² ? La meilleure est la bayésienne.</li></ol>
+<div class="box warn"><b>Exemple 2</b> (CC = [[1,2,0],[0,1,2]]) : les représentants ℰ⁺ sont (3,3), (−1,1), (−1,−3), (3,−1) et ceux de ℰ⁻ sont (1,3), (−3,1), (−3,−3), (1,−1). Ils sont <b>entrelacés</b> : aucune droite ne les sépare. La frontière doit être <b>non linéaire</b> : on peut l’écrire ∂ℰ = {x | f(x)=0}, où f(x) est un <b>score de décision</b> non linéaire, par exemple f(x)=S₊(x)−S₋(x). Une approximation <b>linéaire par morceaux</b> emploierait plusieurs segments de droite. Un unique filtre de Wiener linéaire est alors insuffisant.</div>
+
+<h2 id="gloss">Glossaire complet</h2>
+<details><summary>n, k, instant et retard</summary><b>n</b> est l’indice entier de l’échantillon courant. <b>k</b> est un retard entier : d(n−k) est le symbole émis k instants avant d(n). Un indice repère une position ; il ne donne pas le nombre total d’éléments.</details>
+<details><summary>d(n), v(n), x(n), d̂(n) et d̃(n)</summary><b>d(n)</b> est le symbole émis, ici +1 ou −1 ; <b>v(n)</b> est le bruit ajouté ; <b>x(n)</b> est l’échantillon reçu. <b>d̂(n)</b> (« d chapeau ») est une estimation réelle. <b>d̃(n)</b> est la décision dure obtenue par Sign(d̂) : +1 si d̂ est positif, −1 s’il est négatif.</details>
+<details><summary>M, x<sub>M</sub>(n), v<sub>M</sub>(n) et g</summary><b>M</b> est le nombre d’échantillons reçus regroupés pour décider, et donc la longueur du filtre dans ce chapitre. <b>x<sub>M</sub>(n) = [x(n), …, x(n−M+1)]ᵀ</b> et v<sub>M</sub>(n) sont des vecteurs M × 1. <b>g = [g₀, …, g<sub>M−1</sub>]ᵀ</b> contient les M coefficients du filtre.</details>
+<details><summary>c<sub>k</sub>, réponse c et ordre P du canal</summary><b>c<sub>k</sub></b> est le poids du symbole retardé de k instants. <b>c = [c₀, …, c<sub>P</sub>]ᵀ</b> est la réponse impulsionnelle. L’<b>ordre P</b> est le plus grand retard de coefficient non nul : le canal garde la mémoire des P symboles précédents et possède P+1 coefficients. Exemple : c=(1 ; 0,5) a deux coefficients mais est d’ordre P=1.</details>
+<details><summary>∑, convolution (∗), interférence et déconvolution</summary><b>∑</b> demande d’additionner une famille de termes. La <b>convolution ∗</b> forme chaque sortie en additionnant les symboles présents et passés pondérés par c<sub>k</sub>. Leur mélange est l’<b>interférence entre symboles</b> ; déconvoluer ou égaliser consiste à tenter de l’annuler.</details>
+<details><summary>Vecteur, matrice, ᵀ, ⁻¹, I<sub>q</sub>, det et ‖·‖</summary>Un <b>vecteur</b> est une liste ordonnée ; une <b>matrice</b> est un tableau de nombres. <b>ᵀ</b> désigne la transposée, <b>A⁻¹</b> l’inverse tel que A⁻¹A=I, et <b>I<sub>q</sub></b> l’identité q × q. <b>det A</b> est le déterminant d’une matrice carrée. <b>‖z‖</b> est la norme euclidienne, donc la longueur de z.</details>
+<details><summary>CC, D<sub>Π</sub>(n) et dimensions M × (M+P)</summary><b>CC</b> est la matrice du canal : elle transforme la convolution en produit matriciel. Elle a M lignes et M+P colonnes. <b>D<sub>Π</sub>(n)</b> empile les M+P symboles qui influencent x<sub>M</sub>(n). <b>Π</b> est une étiquette héritée du cours, pas un produit.</details>
+<details><summary>E[·], moyenne, variance, σ et covariance Σ</summary><b>E[·]</b> est l’espérance, c’est-à-dire la moyenne statistique. La <b>variance σ²</b> mesure l’écart quadratique moyen à cette moyenne ; l’<b>écart-type σ</b> est sa racine carrée. Pour un vecteur, la <b>covariance Σ</b> décrit les variations conjointes de ses composantes. Ici σ<sub>v</sub> et σ<sub>v</sub>² sont l’écart-type et la variance du bruit.</details>
+<details><summary>BBGN, i.i.d. et SSL</summary><b>BBGN</b> signifie bruit blanc gaussien : moyenne nulle, loi normale et échantillons non corrélés. <b>i.i.d.</b> signifie « indépendants et identiquement distribués ». <b>SSL</b> signifie « stationnaire au sens large » : moyenne constante et corrélation dépendant uniquement du retard.</details>
+<details><summary>RIF, Wiener, erreur quadratique et égalisation</summary>Un <b>RIF</b> est un filtre à réponse impulsionnelle finie. Le filtre de <b>Wiener</b> choisit g pour minimiser E[(d−d̂)²], l’erreur quadratique moyenne. Les équations de Wiener–Hopf sont R<sub>x</sub>g<sub>opt</sub>=r<sub>dx</sub>. L’<b>égalisation</b> est la correction de la distorsion du canal afin de retrouver les symboles.</details>
+<details><summary>R<sub>x</sub>, R<sub>d</sub> et r<sub>dx</sub></summary><b>R<sub>x</sub>=E[xxᵀ]</b> est la matrice M × M de corrélation du vecteur reçu. <b>R<sub>d</sub>=E[DDᵀ]</b> est celle des symboles de l’état. <b>r<sub>dx</sub>=E[d·x]</b> est le vecteur M × 1 d’intercorrélation entre le symbole recherché et l’observation.</details>
+<details><summary>Classe ℰ⁺/ℰ⁻, D⁺<sub>i</sub>, prototype et motif</summary><b>ℰ⁺</b> et <b>ℰ⁻</b> regroupent les observations associées à d=+1 et d=−1. <b>D⁺<sub>i</sub></b> ou D⁻<sub>i</sub> est la iᵉ configuration de symboles de la classe correspondante. Son image sans bruit x⁺<sub>i</sub> ou x⁻<sub>i</sub> est un <b>prototype</b> (représentant) ; une observation bruitée à classer est un <b>motif</b>. Le signe en exposant indique la classe, pas une puissance.</details>
+<details><summary>P(A), p(x), condition « | » et conflit avec l’ordre P</summary><b>P(A)</b> est la probabilité d’un événement discret A ; <b>p(x)</b> est une densité pour une variable continue : elle donne la hauteur d’une courbe, pas un pourcentage. Une probabilité s’obtient en prenant l’aire sous cette courbe sur un intervalle (≈ p(x)·dx autour de x). La barre <b>|</b> se lit « sachant ». Dans P(A), P est l’opérateur de probabilité ; lorsqu’il apparaît seul dans le modèle du canal, P est son ordre. Le contexte et les parenthèses les distinguent.</details>
+<details><summary>A priori, vraisemblance, évidence et a posteriori</summary><b>P(d)</b> est l’a priori, connu avant x. <b>p(x|d)</b> est la vraisemblance de x sous l’hypothèse d. <b>p(x)</b> est l’évidence qui normalise les classes. <b>P(d|x)</b> est l’a posteriori, mis à jour après observation.</details>
+<details><summary>Risque 0–1, argmin/argmax, MAP et ML</summary>Le <b>risque 0–1</b> est ici la probabilité conditionnelle d’erreur. <b>argmin</b> ou <b>argmax</b> renvoie l’argument qui minimise ou maximise une quantité. <b>MAP</b> maximise l’a posteriori ; <b>ML</b> maximise seulement la vraisemblance. Ils coïncident lorsque les deux classes ont le même a priori.</details>
+<details><summary>Marginalisation</summary>La <b>marginalisation</b> élimine une variable inconnue en sommant sur toutes ses valeurs possibles. Ici, p(x|d=+1) additionne les quatre vraisemblances correspondant aux quatre configurations possibles des deux symboles passés, chacune pondérée par ¼.</details>
+<details><summary>x ~ N(m,Σ), gaussienne multivariée et exp</summary><b>x ~ N(m,Σ)</b> se lit « x suit une loi normale de moyenne m et de covariance Σ ». Une gaussienne multivariée est une cloche en plusieurs dimensions. <b>exp(z)=e<sup>z</sup></b> est la fonction exponentielle. Le symbole de covariance <b>Σ</b> est distinct de l’opérateur de somme <b>∑</b>.</details>
+<details><summary>S₊, S₋, Z, P₊ et P₋</summary><b>S₊(x)</b> et <b>S₋(x)</b> sont les scores non normalisés des deux classes. <b>Z(x)=S₊(x)+S₋(x)</b> est la constante de normalisation. <b>P₊=S₊/Z</b> et <b>P₋=S₋/Z</b> sont les probabilités a posteriori ; elles somment à 1.</details>
+<details><summary>Frontière ∂ℰ, score, hyperplan et séparabilité</summary><b>∂ℰ</b> est l’ensemble des points où les classes sont à égalité. Un <b>score</b> f(x) fixe la décision par son signe, et f(x)=0 définit la frontière. Si f est linéaire, la frontière est une droite en 2D et un <b>hyperplan</b> au-delà. Les classes sont linéairement séparables si un tel hyperplan les sépare sans erreur.</details>
+<details><summary>Non linéaire et linéaire par morceaux</summary>Une frontière <b>non linéaire</b> est courbe et ne se réduit pas à un hyperplan. Une approximation <b>linéaire par morceaux</b> remplace cette courbe par plusieurs segments de droite locaux.</details>
+<footer class="page-footer"><span>Classification et filtrage bayésien · support pédagogique interactif</span><a href="#intro">Retour en haut ↑</a></footer>
+</main>
+<script>
+const EX={1:[[1,.5,0],[0,1,.5]],2:[[1,2,0],[0,1,2]]};
+const Ds=[];for(const a of[1,-1])for(const b of[1,-1])for(const c of[1,-1])Ds.push([a,b,c]);
+const pointsFor=k=>Ds.map(D=>({D,x:EX[k].map(r=>r[0]*D[0]+r[1]*D[1]+r[2]*D[2]),d:D[0]}));
+const $=id=>document.getElementById(id);
+const fixed=(v,n=2)=>(+v).toFixed(n).replace(".",",");
+const compact=v=>(+v).toFixed(2).replace(/\.?0+$/,"").replace(".",",");
+
+function renderTable(k){
+  let html="<thead><tr><th>d(n)</th><th>d(n−1)</th><th>d(n−2)</th><th>x<sub>2</sub>(n) = CC·D<sub>Π</sub>(n)</th><th>classe</th></tr></thead><tbody>";
+  for(const p of pointsFor(k))html+=`<tr class="${p.d>0?"class-plus":"class-minus"}"><td>${p.D[0]}</td><td>${p.D[1]}</td><td>${p.D[2]}</td><td>(${compact(p.x[0])} ; ${compact(p.x[1])})</td><td>${p.d>0?"ℰ⁺":"ℰ⁻"}</td></tr>`;
+  $("tab").innerHTML=html+"</tbody>";
+}
+$("sel0").addEventListener("change",e=>renderTable(e.target.value));
+renderTable(1);
+
+const root=document.documentElement;
+const themeButton=$("theme");
+const colorQuery=matchMedia("(prefers-color-scheme: dark)");
+function isDark(){return root.dataset.theme==="dark"||(!root.dataset.theme&&colorQuery.matches)}
+function updateThemeButton(){
+  const dark=isDark();
+  themeButton.setAttribute("aria-label",dark?"Activer le thème clair":"Activer le thème sombre");
+  themeButton.querySelector("path").setAttribute("d",dark?"M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z":"M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z");
+}
+try{const saved=localStorage.getItem("bayes-theme");if(saved==="dark"||saved==="light")root.dataset.theme=saved}catch(e){}
+updateThemeButton();
+themeButton.addEventListener("click",()=>{
+  root.dataset.theme=isDark()?"light":"dark";
+  try{localStorage.setItem("bayes-theme",root.dataset.theme)}catch(e){}
+  updateThemeButton();draw();
+});
+const systemThemeChanged=()=>{if(!root.dataset.theme){updateThemeButton();draw()}};
+if(colorQuery.addEventListener)colorQuery.addEventListener("change",systemThemeChanged);else colorQuery.addListener(systemThemeChanged);
+
+function updateProgress(){
+  const max=document.documentElement.scrollHeight-innerHeight;
+  $("progress").style.width=(max>0?Math.min(100,scrollY/max*100):0)+"%";
+}
+addEventListener("scroll",updateProgress,{passive:true});addEventListener("resize",updateProgress,{passive:true});updateProgress();
+
+if("IntersectionObserver" in window){
+  const links=[...document.querySelectorAll(".nav-links a")];
+  const byId=new Map(links.map(link=>[link.getAttribute("href").slice(1),link]));
+  const observer=new IntersectionObserver(entries=>{
+    const visible=entries.filter(entry=>entry.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];
+    if(!visible)return;
+    links.forEach(link=>link.removeAttribute("aria-current"));
+    const active=byId.get(visible.target.id);if(active)active.setAttribute("aria-current","location");
+  },{rootMargin:"-15% 0px -72% 0px",threshold:0});
+  document.querySelectorAll("main h2[id]").forEach(heading=>observer.observe(heading));
+}
+
+function logLikelihood(x,P,s,start){
+  const inv=1/(2*s*s),values=[];let max=-Infinity;
+  for(let i=start;i<start+4;i++){
+    const dx=x[0]-P[i].x[0],dy=x[1]-P[i].x[1];
+    const value=-(dx*dx+dy*dy)*inv;values.push(value);if(value>max)max=value;
+  }
+  let sum=0;for(const value of values)sum+=Math.exp(value-max);
+  return max+Math.log(sum);
+}
+function posterior(x,P,s,prior){
+  const plus=logLikelihood(x,P,s,0)+Math.log(prior);
+  const minus=logLikelihood(x,P,s,4)+Math.log(1-prior);
+  const delta=minus-plus;
+  if(delta>40)return 0;if(delta< -40)return 1;
+  return 1/(1+Math.exp(delta));
+}
+function wiener(k,s){
+  const C=EX[k];
+  const a=C[0][0]**2+C[0][1]**2+C[0][2]**2+s*s;
+  const b=C[0][0]*C[1][0]+C[0][1]*C[1][1]+C[0][2]*C[1][2];
+  const d=C[1][0]**2+C[1][1]**2+C[1][2]**2+s*s;
+  const det=a*d-b*b,r=[C[0][0],C[1][0]];
+  return[(d*r[0]-b*r[1])/det,(-b*r[0]+a*r[1])/det];
+}
+
+const cv=$("cv"),ctx=cv.getContext("2d"),hoverCanvas=$("hoverCv"),hoverCtx=hoverCanvas.getContext("2d");
+const W=cv.width,PAD=57,PLOT=W-PAD*2;
+let range=2.6,lastHover=null,samples=[];
+const X=value=>PAD+(value/range+1)*PLOT/2;
+const Y=value=>PAD+(1-value/range)*PLOT/2;
+const inverseX=pixel=>((pixel-PAD)/PLOT*2-1)*range;
+const inverseY=pixel=>(1-(pixel-PAD)/PLOT*2)*range;
+function gaussian(){let u=0,v=0;while(!u)u=Math.random();v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function newSamples(){samples=Array.from({length:320},()=>({classRoll:Math.random(),prototypeRoll:Math.random(),z1:gaussian(),z2:gaussian()}))}
+newSamples();
+
+function palette(){return isDark()?{
+  canvas:"#121921",neutral:[29,38,49],orange:[160,96,68],blue:[76,113,155],grid:"rgba(154,166,179,.13)",axis:"rgba(207,214,223,.34)",text:"#9aa6b3",heading:"#f4f7fa",halo:"rgba(18,25,33,.88)",orangeMark:"#e1845e",blueMark:"#79a7dc",green:"#67b69a",orangeSample:"rgba(225,132,94,.52)",blueSample:"rgba(121,167,220,.48)"
+}:{canvas:"#f8fafc",neutral:[248,250,252],orange:[218,133,93],blue:[112,153,200],grid:"rgba(102,112,133,.11)",axis:"rgba(52,64,84,.3)",text:"#667085",heading:"#101828",halo:"rgba(255,255,255,.9)",orangeMark:"#c6532c",blueMark:"#2b5f9e",green:"#27775e",orangeSample:"rgba(198,83,44,.45)",blueSample:"rgba(43,95,158,.42)"}}
+function heatColor(probability,colors){
+  const target=probability>=.5?colors.orange:colors.blue;
+  const strength=.04+.62*Math.pow(Math.abs(probability-.5)*2,.7);
+  return `rgb(${colors.neutral.map((value,i)=>Math.round(value+(target[i]-value)*strength)).join(",")})`;
+}
+function buildField(P,s,prior,N){
+  const cell=PLOT/N,field=Array.from({length:N+1},()=>Array(N+1));
+  for(let row=0;row<=N;row++)for(let col=0;col<=N;col++)field[row][col]=posterior([inverseX(PAD+col*cell),inverseY(PAD+row*cell)],P,s,prior);
+  return{field,cell,N};
+}
+function drawHeatmap(data,colors){
+  const{field,cell,N}=data;
+  ctx.save();ctx.beginPath();ctx.rect(PAD,PAD,PLOT,PLOT);ctx.clip();
+  for(let row=0;row<N;row++)for(let col=0;col<N;col++){
+    const probability=(field[row][col]+field[row][col+1]+field[row+1][col]+field[row+1][col+1])/4;
+    ctx.fillStyle=heatColor(probability,colors);ctx.fillRect(PAD+col*cell,PAD+row*cell,cell+1,cell+1);
+  }
+  ctx.restore();
+}
+function drawGrid(colors){
+  const ticks=range<3?[-2,-1,0,1,2]:[-4,-2,0,2,4];
+  ctx.save();ctx.font="600 12px Inter, system-ui, sans-serif";ctx.textAlign="center";ctx.textBaseline="top";
+  for(const tick of ticks){
+    const px=X(tick),py=Y(tick),major=tick===0;
+    ctx.strokeStyle=major?colors.axis:colors.grid;ctx.lineWidth=major?1.5:1;ctx.beginPath();ctx.moveTo(px,PAD);ctx.lineTo(px,W-PAD);ctx.moveTo(PAD,py);ctx.lineTo(W-PAD,py);ctx.stroke();
+    ctx.fillStyle=colors.text;ctx.fillText(String(tick).replace("-","−"),px,W-PAD+12);
+    if(tick!==0){ctx.textAlign="right";ctx.textBaseline="middle";ctx.fillText(String(tick).replace("-","−"),PAD-12,py);ctx.textAlign="center";ctx.textBaseline="top"}
+  }
+  ctx.strokeStyle=colors.axis;ctx.lineWidth=1;ctx.strokeRect(PAD+.5,PAD+.5,PLOT-1,PLOT-1);
+  ctx.fillStyle=colors.heading;ctx.font="750 13px Inter, system-ui, sans-serif";ctx.textAlign="right";ctx.fillText("x(n)",W-PAD,W-PAD+34);
+  ctx.save();ctx.translate(18,PAD);ctx.rotate(-Math.PI/2);ctx.textAlign="right";ctx.fillText("x(n−1)",0,0);ctx.restore();ctx.restore();
+}
+function contourSegments(data){
+  const{field,cell,N}=data,segments=[];
+  const edgePoint=(col,row,edge)=>{
+    const x=PAD+col*cell,y=PAD+row*cell;
+    const a=field[row][col],b=field[row][col+1],c=field[row+1][col+1],d=field[row+1][col];
+    const interpolate=(v1,v2)=>Math.max(0,Math.min(1,(.5-v1)/(v2-v1)));
+    if(edge===0)return[x+cell*interpolate(a,b),y];
+    if(edge===1)return[x+cell,y+cell*interpolate(b,c)];
+    if(edge===2)return[x+cell*(1-interpolate(c,d)),y+cell];
+    return[x,y+cell*(1-interpolate(d,a))];
+  };
+  const simple={1:[3,0],2:[0,1],3:[3,1],4:[1,2],6:[0,2],7:[3,2],8:[2,3],9:[0,2],11:[1,2],12:[1,3],13:[0,1],14:[3,0]};
+  for(let row=0;row<N;row++)for(let col=0;col<N;col++){
+    const a=field[row][col]>.5,b=field[row][col+1]>.5,c=field[row+1][col+1]>.5,d=field[row+1][col]>.5;
+    const code=(a?1:0)+(b?2:0)+(c?4:0)+(d?8:0);if(code===0||code===15)continue;
+    let pairs;
+    if(code===5||code===10){
+      const center=(field[row][col]+field[row][col+1]+field[row+1][col+1]+field[row+1][col])/4>.5;
+      pairs=code===5?(center?[0,1,2,3]:[3,0,1,2]):(center?[3,0,1,2]:[0,1,2,3]);
+    }else pairs=simple[code];
+    for(let i=0;i<pairs.length;i+=2)segments.push([edgePoint(col,row,pairs[i]),edgePoint(col,row,pairs[i+1])]);
+  }
+  return segments;
+}
+function strokeSegments(segments,colors){
+  const path=()=>{ctx.beginPath();for(const segment of segments){ctx.moveTo(...segment[0]);ctx.lineTo(...segment[1])}ctx.stroke()};
+  ctx.save();ctx.lineCap="round";ctx.lineJoin="round";ctx.strokeStyle=colors.halo;ctx.lineWidth=6;path();ctx.strokeStyle=colors.heading;ctx.lineWidth=2.1;path();ctx.restore();
+}
+function drawSamples(P,s,prior,g,colors){
+  let bayesErrors=0,wienerErrors=0;
+  ctx.save();ctx.beginPath();ctx.rect(PAD,PAD,PLOT,PLOT);ctx.clip();
+  for(const sample of samples){
+    const plus=sample.classRoll<prior,index=(plus?0:4)+Math.min(3,Math.floor(sample.prototypeRoll*4)),prototype=P[index];
+    const point=[prototype.x[0]+s*sample.z1,prototype.x[1]+s*sample.z2];
+    if((posterior(point,P,s,prior)>.5?1:-1)!==prototype.d)bayesErrors++;
+    if((g[0]*point[0]+g[1]*point[1]>0?1:-1)!==prototype.d)wienerErrors++;
+    if($("cs").checked){
+      const px=X(point[0]),py=Y(point[1]);ctx.beginPath();ctx.arc(px,py,2.6,0,Math.PI*2);ctx.fillStyle=prototype.d>0?colors.orangeSample:colors.blueSample;ctx.fill();
+    }
+  }
+  ctx.restore();return[bayesErrors,wienerErrors];
+}
+function drawWiener(g,colors){
+  if(!$("cw").checked)return;
+  const direction=[-g[1],g[0]],scale=range/Math.max(Math.abs(direction[0]),Math.abs(direction[1]));
+  const p1=[X(direction[0]*scale),Y(direction[1]*scale)],p2=[X(-direction[0]*scale),Y(-direction[1]*scale)];
+  ctx.save();ctx.beginPath();ctx.rect(PAD,PAD,PLOT,PLOT);ctx.clip();ctx.lineCap="round";
+  ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.strokeStyle=colors.halo;ctx.lineWidth=8;ctx.stroke();
+  ctx.beginPath();ctx.moveTo(...p1);ctx.lineTo(...p2);ctx.strokeStyle=colors.green;ctx.lineWidth=3.2;ctx.stroke();ctx.restore();
+}
+function drawPrototypes(P,colors){
+  ctx.save();ctx.beginPath();ctx.rect(PAD,PAD,PLOT,PLOT);ctx.clip();
+  for(const prototype of P){
+    const px=X(prototype.x[0]),py=Y(prototype.x[1]);
+    if(prototype.d>0){ctx.beginPath();ctx.arc(px,py,8.5,0,Math.PI*2);ctx.fillStyle=colors.halo;ctx.fill();ctx.strokeStyle=colors.orangeMark;ctx.lineWidth=3.5;ctx.stroke()}
+    else{ctx.lineCap="square";ctx.strokeStyle=colors.halo;ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(px-7,py-7);ctx.lineTo(px+7,py+7);ctx.moveTo(px+7,py-7);ctx.lineTo(px-7,py+7);ctx.stroke();ctx.strokeStyle=colors.blueMark;ctx.lineWidth=3.5;ctx.stroke()}
+  }
+  ctx.restore();
+}
+function updateMetrics(errors,g){
+  const bayes=errors[0]/samples.length*100,wienerError=errors[1]/samples.length*100;
+  $("er").innerHTML=`<div class="metric metric--bayes"><small>Erreur Bayes · MAP</small><strong>${fixed(bayes,1)} %</strong></div><div class="metric metric--wiener"><small>Erreur Wiener</small><strong>${fixed(wienerError,1)} %</strong></div><div class="metric metric--filter"><small>Coefficients du filtre</small><strong>g = (${fixed(g[0],3)} ; ${fixed(g[1],3)})</strong></div>`;
+}
+function draw(){
+  const k=$("sel").value,s=+$("sg").value,prior=+$("pr").value;range=k==1?2.6:4.6;
+  $("sgv").textContent=fixed(s);$("prv").textContent=fixed(prior);
+  const P=pointsFor(k),g=wiener(k,s),colors=palette(),data=buildField(P,s,prior,82);
+  ctx.clearRect(0,0,W,W);ctx.fillStyle=colors.canvas;ctx.fillRect(0,0,W,W);
+  drawHeatmap(data,colors);drawGrid(colors);
+  const errors=drawSamples(P,s,prior,g,colors);
+  strokeSegments(contourSegments(data),colors);drawWiener(g,colors);drawPrototypes(P,colors);updateMetrics(errors,g);
+  if(lastHover)drawHover(lastHover);
+}
+function drawHover(point){
+  const k=$("sel").value,s=+$("sg").value,prior=+$("pr").value,P=pointsFor(k),probability=posterior(point,P,s,prior),g=wiener(k,s),score=g[0]*point[0]+g[1]*point[1],colors=palette();
+  const px=X(point[0]),py=Y(point[1]);hoverCtx.clearRect(0,0,W,W);
+  hoverCtx.save();hoverCtx.beginPath();hoverCtx.rect(PAD,PAD,PLOT,PLOT);hoverCtx.clip();hoverCtx.setLineDash([5,6]);hoverCtx.strokeStyle=isDark()?"rgba(207,214,223,.38)":"rgba(52,64,84,.3)";hoverCtx.lineWidth=1.2;hoverCtx.beginPath();hoverCtx.moveTo(PAD,py);hoverCtx.lineTo(W-PAD,py);hoverCtx.moveTo(px,PAD);hoverCtx.lineTo(px,W-PAD);hoverCtx.stroke();hoverCtx.setLineDash([]);hoverCtx.beginPath();hoverCtx.arc(px,py,9,0,Math.PI*2);hoverCtx.fillStyle=colors.halo;hoverCtx.fill();hoverCtx.strokeStyle=probability>.5?colors.orangeMark:colors.blueMark;hoverCtx.lineWidth=3.5;hoverCtx.stroke();hoverCtx.restore();
+  const bayesClass=probability>.5?"plus":"minus",wienerPlus=score>0;
+  $("ro").innerHTML=`<div class="decision-coords">x₂(n) = (${fixed(point[0])} ; ${fixed(point[1])})</div><div class="prob-bar"><span class="prob-plus" style="width:${probability*100}%"></span><span class="prob-minus" style="width:${(1-probability)*100}%"></span></div><div>P₊(x) <b class="o">${fixed(probability*100,1)} %</b> · P₋(x) <b class="b">${fixed((1-probability)*100,1)} %</b></div><div class="decision-result">Bayes <span class="decision-badge ${bayesClass}">${probability>.5?"+1":"−1"}</span> · Wiener <span class="decision-badge ${wienerPlus?"plus":"minus"}">${wienerPlus?"+1":"−1"}</span></div>`;
+}
+function inspect(event){
+  const rect=cv.getBoundingClientRect(),px=(event.clientX-rect.left)/rect.width*W,py=(event.clientY-rect.top)/rect.height*W;
+  if(px<PAD||px>W-PAD||py<PAD||py>W-PAD)return;
+  lastHover=[inverseX(px),inverseY(py)];drawHover(lastHover);
+}
+cv.addEventListener("pointermove",inspect);cv.addEventListener("pointerdown",inspect);
+cv.addEventListener("pointerleave",()=>{hoverCtx.clearRect(0,0,W,W);lastHover=null});
+for(const id of["sel","sg","pr","cw","cs"])$(id).addEventListener("input",()=>{lastHover=null;hoverCtx.clearRect(0,0,W,W);$("ro").innerHTML='<div class="empty-state">Pointe une zone du graphique pour afficher la décision.</div>';draw()});
+$("rs").addEventListener("click",()=>{newSamples();draw()});
+draw();
+</script></body></html>

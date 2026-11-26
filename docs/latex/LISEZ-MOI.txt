@@ -1,0 +1,18 @@
+TP3 — Classification et filtrage bayésiens, étude de DiffWave
+Graba Mohamed Ahdi · Salah Chafai · Hizi Iyed
+
+Le fichier principal est TP3_Rapport.tex. Il contient le texte, les équations,
+les tableaux, les légendes et le code. Les 24 illustrations originales sont
+dans figures/ ; conserver ce dossier à côté du fichier .tex.
+
+Compilation locale : utiliser une distribution TeX Live complète et récente
+avec le français et les polices TeX Gyre / Latin Modern. Dans ce dossier :
+
+    xelatex -halt-on-error TP3_Rapport.tex
+    xelatex -halt-on-error TP3_Rapport.tex
+
+Le second passage actualise le sommaire et les renvois. Le fichier produit
+s'appelle TP3_Rapport.pdf. La compilation n'utilise ni Pandoc ni Python.
+
+Sur Overleaf : importer le ZIP comme nouveau projet, sélectionner XeLaTeX
+comme compilateur et TP3_Rapport.tex comme document principal.

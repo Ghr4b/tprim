@@ -1,0 +1,2305 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Classification et filtrage bayésien – Cours TNS-RT4 (R. Amara)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232b5f9e'/%3E%3Cpath d='M17 54V10h15c10 0 16 4 16 12 0 5-2 8-6 10 5 2 7 5 7 10 0 8-6 12-17 12H17zm10-27h5c4 0 6-1 6-5 0-3-2-4-6-4h-5v9zm0 19h6c4 0 6-2 6-5s-2-5-7-5h-5v10z' fill='white'/%3E%3C/svg%3E">
+<style>
+/* ==========================================================================
+   DESIGN TOKENS & THEME SYSTEM (Light / Dark)
+   ========================================================================== */
+:root{
+  color-scheme:light;
+  --bg:#f6f7f9;--bg-2:#eef1f4;--fg:#344054;--heading:#101828;--mut:#667085;
+  --card:#ffffff;--card-rgb:255,255,255;--soft:#f8fafc;--code:#f2f4f7;
+  --bd:#d8dee7;--bd-strong:#b8c2cf;
+  --ac:#c6532c;--ac-deep:#9d4022;--ac-soft:rgba(198,83,44,.10);
+  --bl:#2b5f9e;--bl-deep:#214a79;--bl-soft:rgba(43,95,158,.10);
+  --gr:#27775e;--gr-deep:#1d5c48;--gr-soft:rgba(39,119,94,.10);
+  --purple:#62569a;--purple-soft:rgba(98,86,154,.10);
+  --radius:12px;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;
+  --serif:Georgia,"Times New Roman",serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f141a;--bg-2:#151b23;--fg:#cfd6df;--heading:#f4f7fa;--mut:#9aa6b3;
+    --card:#171e27;--card-rgb:23,30,39;--soft:#1d2631;--code:#121921;
+    --bd:#313c49;--bd-strong:#4c5a6a;
+    --ac:#e1845e;--ac-deep:#f0a080;--ac-soft:rgba(225,132,94,.14);
+    --bl:#79a7dc;--bl-deep:#9bc0e9;--bl-soft:rgba(121,167,220,.14);
+    --gr:#67b69a;--gr-deep:#85c9b0;--gr-soft:rgba(103,182,154,.14);
+    --purple:#a59ad2;--purple-soft:rgba(165,154,210,.15);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f141a;--bg-2:#151b23;--fg:#cfd6df;--heading:#f4f7fa;--mut:#9aa6b3;
+  --card:#171e27;--card-rgb:23,30,39;--soft:#1d2631;--code:#121921;
+  --bd:#313c49;--bd-strong:#4c5a6a;
+  --ac:#e1845e;--ac-deep:#f0a080;--ac-soft:rgba(225,132,94,.14);
+  --bl:#79a7dc;--bl-deep:#9bc0e9;--bl-soft:rgba(121,167,220,.14);
+  --gr:#67b69a;--gr-deep:#85c9b0;--gr-soft:rgba(103,182,154,.14);
+  --purple:#a59ad2;--purple-soft:rgba(165,154,210,.15);
+}
+
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 84px);scroll-behavior:smooth}
+body{
+  margin:0;background:var(--bg);color:var(--fg);
+  font:16px/1.72 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  letter-spacing:-.004em;-webkit-font-smoothing:antialiased;
+}
+::selection{background:rgba(43,95,158,.22);color:var(--heading)}
+a{color:var(--bl);text-underline-offset:3px}
+button,select,input{font:inherit}
+button,a,summary,input,select{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--bl);outline-offset:3px}
+
+/* Reading Progress & Sticky Navigation */
+.reading-progress{position:fixed;z-index:40;top:env(safe-area-inset-top,0px);left:0;width:0;height:3px;background:var(--bl);transition:width .08s linear}
+.site-nav{
+  position:sticky;top:env(safe-area-inset-top,0px);z-index:30;
+  border-bottom:1px solid var(--bd);
+  background:rgba(var(--card-rgb),.95);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.nav-shell{max-width:1200px;height:64px;margin:auto;padding:0 20px;display:flex;align-items:center;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--heading);text-decoration:none;font-size:14px;font-weight:750;white-space:nowrap}
+.brand-mark{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;color:#fff;background:var(--bl);font:700 18px/1 var(--serif)}
+.nav-links{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;padding:6px 4px;flex:1}
+.nav-links::-webkit-scrollbar{display:none}
+.nav-links a{
+  white-space:nowrap;text-decoration:none;color:var(--mut);
+  font-size:12.5px;font-weight:650;padding:7px 9px;border-radius:6px;
+  transition:color .15s,background .15s;
+}
+.nav-links a:hover,.nav-links a[aria-current="location"]{color:var(--heading);background:var(--soft)}
+.nav-links a[aria-current="location"]{box-shadow:inset 0 -2px var(--bl)}
+.theme-toggle{
+  flex:0 0 auto;width:36px;height:36px;padding:0;display:grid;place-items:center;
+  border:1px solid var(--bd);border-radius:8px;background:transparent;color:var(--heading);cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.theme-toggle:hover{border-color:var(--bd-strong);background:var(--soft)}
+.theme-toggle svg{width:18px;height:18px}
+
+/* Layout & Typography */
+main{max-width:1060px;margin:0 auto;padding:0 28px 96px}
+.hero{
+  display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);
+  gap:48px;align-items:center;margin:0 0 48px;padding:56px 0 48px;
+  border-bottom:1px solid var(--bd);
+}
+.eyebrow{display:flex;align-items:center;gap:10px;margin:0 0 14px;color:var(--bl);font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.1em}
+.eyebrow::before{content:"";width:24px;height:2px;background:var(--bl)}
+h1{margin:0;color:var(--heading);font-size:clamp(34px,5vw,56px);line-height:1.06;letter-spacing:-.04em}
+.title-accent{color:var(--bl)}
+.sub{max-width:600px;margin:18px 0 0;color:var(--mut);font-size:16.5px;line-height:1.65}
+.hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-top:24px}
+.primary-action{
+  display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:8px;
+  color:#fff;text-decoration:none;font-size:13.5px;font-weight:700;background:var(--bl);transition:background .15s;
+}
+.primary-action:hover{background:var(--bl-deep)}
+.secondary-action{
+  display:inline-flex;align-items:center;gap:8px;padding:9px 15px;border-radius:8px;
+  color:var(--heading);text-decoration:none;font-size:13.5px;font-weight:650;
+  border:1px solid var(--bd-strong);background:var(--card);transition:background .15s;
+}
+.secondary-action:hover{background:var(--soft)}
+.hero-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px;color:var(--mut);font-size:12.5px;font-weight:600}
+.hero-meta span+span::before{content:"·";margin-right:8px;color:var(--bd-strong)}
+.hero-visual{margin:0;padding:10px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.hero-visual svg{display:block;width:100%;height:auto}
+
+h2{
+  margin:72px 0 20px;padding:26px 0 0;border-top:1px solid var(--bd);
+  color:var(--heading);font-size:clamp(24px,3.2vw,32px);line-height:1.22;letter-spacing:-.03em;
+  display:flex;align-items:baseline;flex-wrap:wrap;gap:10px;
+}
+.slide-tag{
+  font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--mut);background:var(--soft);border:1px solid var(--bd);
+  padding:3px 9px;border-radius:999px;vertical-align:middle;
+}
+h3{margin:28px 0 10px;color:var(--heading);font-size:18.5px;line-height:1.38;letter-spacing:-.015em}
+p{margin:11px 0}
+ol,ul{padding-left:1.35rem}
+li{padding-left:.2rem;margin:.42rem 0}
+strong,b{color:var(--heading)}
+.o{color:var(--ac)}.b{color:var(--bl)}.g{color:var(--gr)}.p{color:var(--purple)}
+
+/* Dual-Layer Pedagogy Blocks ("En clair" & "En profondeur") */
+.layer-clair{
+  margin:18px 0;padding:18px 20px;border:1px solid var(--bd);border-left:4px solid var(--gr);
+  border-radius:0 10px 10px 0;background:var(--card);
+}
+.layer-math{
+  margin:18px 0;padding:18px 20px;border:1px solid var(--bd);border-left:4px solid var(--purple);
+  border-radius:0 10px 10px 0;background:var(--card);
+}
+.layer-badge{
+  display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;
+  padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;
+  text-transform:uppercase;letter-spacing:.08em;
+}
+.layer-badge--clair{background:var(--gr-soft);color:var(--gr)}
+.layer-badge--math{background:var(--purple-soft);color:var(--purple)}
+.layer-clair > :last-child,.layer-math > :last-child{margin-bottom:0}
+
+/* Proof Steps inside Math Layer */
+.proof-steps{display:grid;gap:12px;margin:14px 0}
+.proof-step{
+  padding:13px 16px;border:1px solid var(--bd);border-radius:8px;background:var(--soft);
+}
+.proof-step-title{
+  display:flex;align-items:center;gap:8px;margin-bottom:8px;
+  font-size:13.5px;font-weight:750;color:var(--heading);
+}
+.step-num{
+  display:inline-grid;place-items:center;width:22px;height:22px;border-radius:6px;
+  background:var(--purple);color:#fff;font-size:11.5px;font-weight:800;flex:0 0 auto;
+}
+
+/* Mathematical Typography & Formulas */
+.f{
+  background:var(--code);border:1px solid var(--bd);border-left:3px solid var(--bl);
+  border-radius:8px;padding:14px 16px;margin:12px 0;overflow-x:auto;
+  color:var(--heading);font:14px/1.8 var(--mono);white-space:pre;tab-size:2;
+}
+.eq-box{
+  background:var(--code);border:1px solid var(--bd);border-left:3px solid var(--bl);
+  border-radius:8px;padding:14px 18px;margin:12px 0;overflow-x:auto;
+  color:var(--heading);font:14.5px/1.8 var(--mono);
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;
+}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.25;font-size:.92em}
+.frac-num{padding:0 5px 2px;border-bottom:1.5px solid currentColor;text-align:center}
+.frac-den{padding:2px 5px 0;text-align:center}
+.u{text-decoration:underline;text-underline-offset:3px;font-weight:700}
+
+/* Callouts & Cards */
+.approach-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}
+.approach-card{padding:20px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.approach-card--linear{border-top:3px solid var(--gr)}
+.approach-card--bayes{border-top:3px solid var(--purple)}
+.approach-card h3{margin:0 0 8px;font-size:17px}
+.approach-card p{margin:0;color:var(--mut);font-size:14.5px}
+.box{background:var(--soft);border:1px solid var(--bd);border-radius:8px;padding:15px 18px;margin:16px 0;font-size:14.5px}
+.tip{border-left:3px solid var(--gr)}
+.warn{border-left:3px solid var(--ac)}
+
+/* Notation Reference Grid */
+.notation-box{margin:22px 0;padding:20px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.notation-box h3{margin:0 0 6px;font-size:17px}
+.notation-box > p{margin:0 0 14px;color:var(--mut);font-size:13.5px}
+.notation-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;border:1px solid var(--bd);border-radius:8px;overflow:hidden;background:var(--bd)}
+.notation-grid > div{padding:11px 13px;background:var(--soft)}
+.notation-grid dt{color:var(--heading);font:750 12.5px/1.4 var(--mono)}
+.notation-grid dd{margin:4px 0 0;color:var(--mut);font-size:12.5px;line-height:1.5}
+
+/* Diagrams & Matrix Display */
+.diagram-card{margin:20px 0;padding:18px 20px;border:1px solid var(--bd);border-radius:10px;background:var(--card);overflow:hidden}
+.diagram-head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--bd)}
+.diagram-kicker{display:block;margin-bottom:3px;color:var(--bl);font-size:10.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.diagram-head strong{display:block;font-size:15.5px;color:var(--heading)}
+.diagram-note{max-width:380px;color:var(--mut);font-size:12.5px;text-align:right}
+.diagram-scroll{overflow-x:auto;padding-bottom:4px}
+.diagram-card svg{display:block;width:100%;height:auto}
+.diagram-card svg text{fill:var(--fg);font-family:Inter,ui-sans-serif,system-ui,sans-serif}
+.diagram-card svg .muted-text{fill:var(--mut)}
+figcaption{margin-top:12px;color:var(--mut);font-size:12.5px;line-height:1.55}
+
+.matrix-scroll{overflow-x:auto;padding:10px 4px}
+.matrix-equation{display:flex;min-width:740px;align-items:center;justify-content:center;gap:12px;color:var(--heading)}
+.equation-symbol{color:var(--mut);font:600 22px/1 var(--serif)}
+.matrix-unit{display:flex;flex-direction:column;align-items:center;gap:7px}
+.matrix-name{color:var(--mut);font-size:11px;font-weight:750}
+.matrix{position:relative;display:grid;gap:4px 10px;padding:7px 12px;font:13px/1.35 var(--mono);text-align:center}
+.matrix::before,.matrix::after{content:"";position:absolute;top:0;bottom:0;width:7px;border-top:2px solid var(--bd-strong);border-bottom:2px solid var(--bd-strong)}
+.matrix::before{left:0;border-left:2px solid var(--bd-strong)}
+.matrix::after{right:0;border-right:2px solid var(--bd-strong)}
+.matrix--2x1{grid-template-columns:56px}
+.matrix--2x2{grid-template-columns:repeat(2,56px)}
+.matrix--3x1{grid-template-columns:54px}
+.matrix--5x1{grid-template-columns:58px}
+.matrix--3x5{grid-template-columns:repeat(5,32px)}
+.matrix .zero{color:var(--mut);opacity:.55}
+.matrix .accent{color:var(--bl);font-weight:750}
+.matrix-unit--noise .matrix{color:var(--ac)}
+
+/* Concept Flow (Bayes) */
+.concept-flow{display:grid;grid-template-columns:1fr auto 1fr auto 1.1fr;align-items:stretch;gap:10px}
+.concept-node{display:flex;flex-direction:column;justify-content:center;padding:14px 16px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.concept-node small{margin-bottom:5px;color:var(--mut);font-size:10px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.concept-node strong{font:700 17px/1.3 var(--mono);color:var(--heading)}
+.concept-node span{margin-top:6px;color:var(--mut);font-size:12px;line-height:1.45}
+.concept-node--prior{border-left:3px solid var(--ac)}
+.concept-node--likelihood{border-left:3px solid var(--bl)}
+.concept-node--posterior{border-left:3px solid var(--gr)}
+.concept-operator{align-self:center;color:var(--mut);font:700 22px/1 var(--serif)}
+.normalizer{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 10px;border:1px solid var(--bd);border-radius:6px;color:var(--mut);font-size:11.5px;background:var(--soft)}
+
+/* Interactive Widgets & Labs */
+.widget-card{
+  margin:22px 0;padding:20px;border:1px solid var(--bd);border-radius:12px;background:var(--card);
+}
+.widget-head{
+  display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:14px;
+  margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--bd);
+}
+.widget-head h3{margin:0;font-size:18px}
+.widget-head p{margin:4px 0 0;color:var(--mut);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.control-pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 11px;
+  border:1px solid var(--bd);border-radius:8px;background:var(--soft);font-size:12.5px;font-weight:650;color:var(--heading);
+}
+.control-pill select{
+  padding:4px 8px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--heading);font-size:12.5px;cursor:pointer;
+}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 13px;border:1px solid var(--bd-strong);border-radius:8px;
+  background:var(--card);color:var(--heading);font-size:12.5px;font-weight:700;cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+.btn:hover{background:var(--soft);border-color:var(--bl)}
+.btn-primary{background:var(--bl);border-color:var(--bl);color:#fff}
+.btn-primary:hover{background:var(--bl-deep);border-color:var(--bl-deep)}
+
+/* Bit Flip Buttons (Graph #1) */
+.bit-bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.bit-btn{
+  display:flex;flex-direction:column;align-items:center;min-width:56px;padding:7px 10px;
+  border:1.5px solid var(--bd);border-radius:8px;background:var(--soft);cursor:pointer;
+  transition:transform .1s,border-color .15s,background .15s;
+}
+.bit-btn:hover{border-color:var(--bd-strong)}
+.bit-btn.plus{border-color:var(--ac);background:var(--ac-soft)}
+.bit-btn.minus{border-color:var(--bl);background:var(--bl-soft)}
+.bit-btn.selected{box-shadow:0 0 0 2px var(--heading)}
+.bit-btn small{font-size:10px;color:var(--mut);font-weight:700}
+.bit-btn strong{font:800 15px/1.2 var(--mono)}
+.bit-btn.plus strong{color:var(--ac)}
+.bit-btn.minus strong{color:var(--bl)}
+
+.canvas-frame{
+  position:relative;border:1px solid var(--bd);border-radius:9px;background:var(--soft);overflow:hidden;
+}
+.canvas-frame canvas{display:block;width:100%;height:auto}
+.formula-live{
+  margin-top:12px;padding:12px 14px;border:1px solid var(--bd);border-left:3px solid var(--purple);
+  border-radius:8px;background:var(--soft);font:13px/1.65 var(--mono);color:var(--heading);overflow-x:auto;
+}
+
+/* Wiener Solver Layout (Graph #2) */
+.wiener-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);gap:18px;align-items:start}
+.num-matrices{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px;border:1px solid var(--bd);border-radius:8px;background:var(--soft);margin-bottom:12px;overflow-x:auto}
+.num-stat-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat-mini{padding:10px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.stat-mini small{display:block;color:var(--mut);font-size:10.5px;font-weight:750;text-transform:uppercase;letter-spacing:.05em}
+.stat-mini strong{display:block;margin-top:3px;font:750 15px/1.3 var(--mono);color:var(--heading)}
+
+/* Constellation Explorer (Graph #3) */
+.constellation-grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(290px,.9fr);gap:18px;align-items:start}
+.wrap{overflow-x:auto;border:1px solid var(--bd);border-radius:8px;background:var(--card)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.5px}
+th{padding:10px 8px;background:var(--soft);color:var(--mut);font-size:10.5px;font-weight:750;letter-spacing:.035em;text-transform:uppercase}
+td{padding:8px 8px;border-top:1px solid var(--bd);text-align:center;font-family:var(--mono);font-size:12px}
+th+th,td+td{border-left:1px solid var(--bd)}
+tbody tr{cursor:pointer;transition:background .12s}
+tbody tr:hover{background:var(--soft)}
+tbody tr.active-row{background:var(--purple-soft)!important;font-weight:750}
+.class-plus td:last-child{color:var(--ac);font-weight:800}
+.class-minus td:last-child{color:var(--bl);font-weight:800}
+
+/* Lab & Controls (Graphs #5 & #6) */
+.legend{display:flex;flex-wrap:wrap;gap:12px}
+.legend-item{display:inline-flex;align-items:center;gap:6px;color:var(--mut);font-size:11px;font-weight:700;white-space:nowrap}
+.legend-dot{width:9px;height:9px;border:2px solid var(--ac);border-radius:50%}
+.legend-cross{position:relative;width:10px;height:10px}
+.legend-cross::before,.legend-cross::after{content:"";position:absolute;left:4px;top:-1px;width:2px;height:12px;background:var(--bl);transform:rotate(45deg)}
+.legend-cross::after{transform:rotate(-45deg)}
+.legend-line{width:18px;height:3px;background:var(--gr)}
+.legend-boundary{width:18px;border-top:2.5px solid var(--heading)}
+
+.lab-grid{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:20px;align-items:start}
+.plot-wrap{position:relative;border:1px solid var(--bd);border-radius:9px;background:var(--soft);overflow:hidden}
+.plot-wrap canvas{display:block;width:100%;height:auto;aspect-ratio:1;touch-action:none}
+.plot-wrap #hoverCv{position:absolute;inset:0;pointer-events:none}
+.plot-help{text-align:center;margin:9px 0 0;color:var(--mut);font-size:12px}
+.lab-controls{display:grid;align-content:start;gap:10px}
+.control-block{padding:12px 13px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.control-topline{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.control-topline label{color:var(--heading);font-size:12px;font-weight:750}
+.value-pill{min-width:44px;padding:2px 6px;border:1px solid var(--bd);border-radius:5px;background:var(--card);color:var(--bl);font:700 11px/1.4 var(--mono);text-align:center}
+.control-block select{width:100%;padding:7px 10px;border:1px solid var(--bd);border-radius:6px;background:var(--card);color:var(--heading);font-size:12.5px;cursor:pointer}
+input[type="range"]{width:100%;height:4px;margin:6px 0;appearance:none;border-radius:2px;background:var(--bd-strong);cursor:pointer}
+input[type="range"]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border:2px solid var(--card);border-radius:50%;background:var(--bl);box-shadow:0 0 0 1px var(--bd-strong)}
+input[type="range"]::-moz-range-thumb{width:12px;height:12px;border:2px solid var(--card);border-radius:50%;background:var(--bl);box-shadow:0 0 0 1px var(--bd-strong)}
+.range-scale{display:flex;justify-content:space-between;color:var(--mut);font-size:10px}
+
+.toggle-list{display:grid;padding:4px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.toggle-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 2px;color:var(--fg);font-size:12px;font-weight:650;cursor:pointer}
+.toggle-row+.toggle-row{border-top:1px solid var(--bd)}
+.switch{position:relative;width:34px;height:20px;flex:0 0 auto}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch span{position:absolute;inset:0;border-radius:999px;background:var(--bd-strong);transition:.15s}
+.switch span::after{content:"";position:absolute;width:14px;height:14px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.15s}
+.switch input:checked+span{background:var(--gr)}
+.switch input:checked+span::after{transform:translateX(14px)}
+
+.live-decision{min-height:118px;padding:12px 13px;border:1px solid var(--bd);border-radius:8px;background:var(--soft);font-size:11.5px;line-height:1.55}
+.live-decision .empty-state{display:flex;min-height:92px;align-items:center;justify-content:center;text-align:center;color:var(--mut)}
+.decision-badge{display:inline-flex;align-items:center;padding:1px 7px;border-radius:4px;font-weight:800;font-family:var(--mono)}
+.decision-badge.plus{color:var(--ac);background:var(--ac-soft)}
+.decision-badge.minus{color:var(--bl);background:var(--bl-soft)}
+.prob-bar{display:flex;height:6px;margin:7px 0;border-radius:999px;overflow:hidden;background:var(--bd)}
+.prob-plus{background:var(--ac)}.prob-minus{background:var(--bl)}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
+.metric{padding:12px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--soft)}
+.metric small{display:block;color:var(--mut);font-size:10px;font-weight:750;letter-spacing:.05em;text-transform:uppercase}
+.metric strong{display:block;margin-top:3px;font:750 17px/1.3 var(--mono)}
+.metric--bayes strong{color:var(--ac)}
+.metric--wiener strong{color:var(--gr)}
+.metric--gain strong{color:var(--purple)}
+.metric--filter strong{color:var(--bl);font-size:12.5px;margin-top:6px}
+
+/* Comparison SVGs & Quiz */
+.compare-diagrams{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.decision-panel{padding:15px;border:1px solid var(--bd);border-radius:10px;background:var(--card)}
+.decision-panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.decision-panel header strong{font-size:14px;color:var(--heading)}
+.decision-panel header span{color:var(--mut);font-size:10px;font-weight:750;text-transform:uppercase;letter-spacing:.06em}
+.decision-panel svg{display:block;width:100%;border:1px solid var(--bd);border-radius:7px;background:var(--soft)}
+
+.quiz-card{margin:24px 0;padding:20px;border:1px solid var(--bd);border-radius:12px;background:var(--card)}
+.quiz-item{padding:14px 0;border-top:1px solid var(--bd)}
+.quiz-item:first-of-type{border-top:none;padding-top:6px}
+.quiz-q{font-weight:700;color:var(--heading);margin:0 0 10px;font-size:14.5px}
+.quiz-opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.quiz-opt{
+  text-align:left;padding:10px 12px;border:1px solid var(--bd);border-radius:8px;
+  background:var(--soft);color:var(--fg);font-size:13px;cursor:pointer;transition:border-color .15s,background .15s;
+}
+.quiz-opt:hover{border-color:var(--bl)}
+.quiz-opt.correct{border-color:var(--gr);background:var(--gr-soft);color:var(--heading);font-weight:650}
+.quiz-opt.wrong{border-color:var(--ac);background:var(--ac-soft);color:var(--heading)}
+.quiz-fb{margin-top:8px;font-size:13px;padding:9px 12px;border-radius:7px;display:none}
+.quiz-fb.show{display:block}
+.quiz-fb.ok{background:var(--gr-soft);color:var(--heading);border-left:3px solid var(--gr)}
+.quiz-fb.ko{background:var(--ac-soft);color:var(--heading);border-left:3px solid var(--ac)}
+
+/* Glossary Accordions */
+details{border-bottom:1px solid var(--bd);padding:0 2px}
+details:first-of-type{border-top:1px solid var(--bd)}
+details[open]{padding-bottom:13px}
+summary{position:relative;cursor:pointer;font-weight:700;color:var(--heading);padding:13px 34px 13px 0;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:4px;top:10px;display:grid;place-items:center;width:24px;height:24px;color:var(--bl);font-size:18px;transition:transform .15s}
+details[open] summary::after{transform:rotate(45deg)}
+
+.page-footer{margin:64px 0 0;padding:22px 0 0;border-top:1px solid var(--bd);display:flex;justify-content:space-between;flex-wrap:wrap;gap:14px;color:var(--mut);font-size:12.5px}
+.page-footer a{text-decoration:none;font-weight:700}
+
+/* Responsive Breakpoints */
+@media (max-width:920px){
+  .brand span:last-child{display:none}
+  .hero{grid-template-columns:1fr;gap:32px;padding:42px 0}
+  .wiener-grid,.constellation-grid,.lab-grid{grid-template-columns:1fr}
+  .metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:680px){
+  body{font-size:15px}
+  main{padding:0 16px 64px}
+  .approach-grid,.notation-grid,.compare-diagrams,.quiz-opts,.num-stat-row{grid-template-columns:1fr}
+  .concept-flow{grid-template-columns:1fr}
+  .concept-operator{text-align:center;transform:rotate(90deg)}
+  .diagram-head{display:block}.diagram-note{margin-top:6px;text-align:left}
+  .widget-card{padding:14px}
+}
+</style>
+</head>
+<body>
+<div class="reading-progress" id="progress" aria-hidden="true"></div>
+
+<!-- ========================================================================
+     STICKY NAVIGATION
+     ======================================================================== -->
+<nav class="site-nav" aria-label="Navigation du chapitre">
+  <div class="nav-shell">
+    <a class="brand" href="#intro">
+      <span class="brand-mark">β</span>
+      <span>TNS-RT4 · Chapitre 3</span>
+    </a>
+    <div class="nav-links">
+      <a href="#intro">Contexte</a>
+      <a href="#pb">1. Déconvolution</a>
+      <a href="#wiener">2. Wiener</a>
+      <a href="#classif">3. États</a>
+      <a href="#bayes">4. Bayes/MAP</a>
+      <a href="#vrais">5. Mélange Gaussien</a>
+      <a href="#lab">6. Laboratoire</a>
+      <a href="#fron">7. Frontières & Ex. 2</a>
+      <a href="#quiz">Quiz</a>
+      <a href="#gloss">Glossaire</a>
+    </div>
+    <button class="theme-toggle" id="theme" type="button" aria-label="Changer de thème" title="Changer de thème">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path class="theme-icon" d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>
+      </svg>
+    </button>
+  </div>
+</nav>
+
+<main>
+<!-- ========================================================================
+     SECTION 0 : HERO, ROADMAP & TABLEAU DES NOTATIONS
+     ======================================================================== -->
+<header class="hero">
+  <div class="hero-copy">
+    <p class="eyebrow">Cours TNS-RT4 · R. Amara · Chapitre 3</p>
+    <h1>Classification et filtrage <span class="title-accent">bayésien</span></h1>
+    <p class="sub">
+      Un cours complet en double lecture : une explication <b>intuitive et limpide</b> suivie de <b>toutes les démonstrations mathématiques rigoureuses</b> des 10 diapositives, accompagnées de <b>6 simulateurs interactifs</b>.
+    </p>
+    <div class="hero-actions">
+      <a class="primary-action" href="#lab">Ouvrir le laboratoire 2D →</a>
+      <a class="secondary-action" href="#pb">Commencer le cours</a>
+    </div>
+    <div class="hero-meta">
+      <span>10 slides décortiquées</span>
+      <span>6 graphiques interactifs</span>
+      <span>Double niveau : En clair + Maths</span>
+    </div>
+  </div>
+  <figure class="hero-visual" aria-label="Comparaison entre frontière linéaire de Wiener et frontière courbe bayésienne">
+    <svg viewBox="0 0 440 330" role="img">
+      <defs>
+        <pattern id="heroGrid" width="36" height="36" patternUnits="userSpaceOnUse">
+          <path d="M36 0H0V36" fill="none" stroke="var(--bd)" stroke-width="1"/>
+        </pattern>
+        <marker id="heroArrow" markerWidth="7" markerHeight="7" refX="5.5" refY="3.5" orient="auto">
+          <path d="M0 0 7 3.5 0 7Z" fill="var(--mut)"/>
+        </marker>
+      </defs>
+      <rect x="1" y="1" width="438" height="328" rx="8" fill="var(--soft)" stroke="var(--bd)"/>
+      <rect x="52" y="24" width="352" height="238" fill="url(#heroGrid)"/>
+      <path d="M52 262H412M52 262V16" fill="none" stroke="var(--mut)" stroke-width="1.3" marker-end="url(#heroArrow)"/>
+      <text x="406" y="280" text-anchor="end" font-size="11" font-weight="700" fill="var(--mut)">x(n)</text>
+      <text x="26" y="28" font-size="11" font-weight="700" fill="var(--mut)">x(n−1)</text>
+      <!-- Linear Wiener Line -->
+      <line x1="150" y1="256" x2="295" y2="28" stroke="var(--gr)" stroke-width="2.5" stroke-dasharray="6 5"/>
+      <!-- Curved Bayesian Boundary -->
+      <path d="M74 52C146 60 150 124 218 145S298 198 374 248" fill="none" stroke="var(--card)" stroke-width="7"/>
+      <path d="M74 52C146 60 150 124 218 145S298 198 374 248" fill="none" stroke="var(--purple)" stroke-width="2.8"/>
+      <!-- Prototypes E+ -->
+      <g fill="var(--ac)" stroke="var(--card)" stroke-width="2.8">
+        <circle cx="282" cy="70" r="7"/><circle cx="342" cy="92" r="7"/>
+        <circle cx="290" cy="126" r="7"/><circle cx="352" cy="146" r="7"/>
+      </g>
+      <!-- Prototypes E- -->
+      <g stroke="var(--bl)" stroke-width="3.6" stroke-linecap="square">
+        <path d="m94 156 12 12m0-12-12 12"/><path d="m140 202 12 12m0-12-12 12"/>
+        <path d="m88 224 12 12m0-12-12 12"/><path d="m176 176 12 12m0-12-12 12"/>
+      </g>
+      <!-- Legend -->
+      <path d="M48 302H68" stroke="var(--purple)" stroke-width="2.8"/>
+      <text x="74" y="306" font-size="10.5" font-weight="650" fill="var(--mut)">Frontière Bayes (∂ℰ)</text>
+      <path d="M192 302H212" stroke="var(--gr)" stroke-width="2.5" stroke-dasharray="5 4"/>
+      <text x="218" y="306" font-size="10.5" font-weight="650" fill="var(--mut)">Wiener (gᵀx=0)</text>
+      <circle cx="316" cy="302" r="4.5" fill="var(--ac)"/>
+      <text x="326" y="306" font-size="10.5" font-weight="650" fill="var(--mut)">ℰ⁺</text>
+      <path d="m356 297 9 9m0-9-9 9" stroke="var(--bl)" stroke-width="2.6"/>
+      <text x="371" y="306" font-size="10.5" font-weight="650" fill="var(--mut)">ℰ⁻</text>
+    </svg>
+  </figure>
+</header>
+
+<h2 id="intro">Idée générale en 30 secondes</h2>
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Le contexte</span>
+  <p>
+    En télécommunications numériques, un émetteur envoie une suite de bits codés en <b>+1</b> et <b>−1</b> à travers un canal physique (câble, fibre ou liaison radio). Deux défauts abîment le signal en chemin :
+  </p>
+  <ol>
+    <li><b>Le canal étale et mélange les bits :</b> à cause des échos et des limitations physiques, chaque bit « bave » sur les instants suivants (<b>interférence entre symboles</b>).</li>
+    <li><b>Un bruit aléatoire s'ajoute :</b> l'électronique du récepteur rajoute un bruit thermique gaussien par-dessus.</li>
+  </ol>
+  <p>
+    Le récepteur observe ce signal brouillé <b>x(n)</b> et doit retrouver le bit original <b>d(n) ∈ {−1, +1}</b>. C'est le problème de <b>déconvolution</b> (ou d'<b>égalisation</b>). Ce chapitre compare deux philosophies fondamentales :
+  </p>
+</div>
+
+<div class="approach-grid">
+  <article class="approach-card approach-card--linear">
+    <h3>Approche ① : Filtre RIF de Wiener</h3>
+    <p>On cherche le meilleur <b>filtre linéaire</b> <span class="g"><b>g<sub>opt</sub></b></span> qui minimise l'erreur quadratique moyenne, puis on prend le signe de sa sortie. Géométriquement, cela revient à tracer une <b>droite</b> (ou un hyperplan) pour séparer les +1 des −1. Rapide, mais impuissant si les classes s'entrelacent.</p>
+  </article>
+  <article class="approach-card approach-card--bayes">
+    <h3>Approche ② : Classification bayésienne (MAP)</h3>
+    <p>On renonce à inverser le canal par une droite : on calcule la <b>probabilité exacte</b> de chaque classe sachant le signal reçu, grâce au théorème de Bayes. La frontière obtenue <span class="p"><b>∂ℰ</b></span> peut se <b>courber</b> pour épouser parfaitement des classes entrelacées et atteint l'erreur minimale théorique.</p>
+  </article>
+</div>
+
+<section class="notation-box" aria-labelledby="notation-title">
+  <h3 id="notation-title">Tableau de référence complet des notations du cours</h3>
+  <p>Toutes les lettres et symboles utilisés dans les 10 diapositives de R. Amara, rassemblés au même endroit :</p>
+  <dl class="notation-grid">
+    <div><dt>n , k</dt><dd><b>n</b> : instant discret courant. <b>k</b> : indice de retard (d(n−k) est le symbole émis k instants plus tôt).</dd></div>
+    <div><dt>d(n) ∈ {−1, +1}</dt><dd>Symbole binaire émis, supposé <b>i.i.d.</b> (indépendant et identiquement distribué) de moyenne 0 et variance 1.</dd></div>
+    <div><dt>c<sub>k</sub> et P (ordre du canal)</dt><dd>Coefficients connus du canal : c = [c₀, c₁, …, c<sub>P</sub>]ᵀ. Un canal d'ordre <b>P</b> possède <b>P + 1</b> coefficients (mémoire de P symboles passés).</dd></div>
+    <div><dt>M et x<sub>M</sub>(n)</dt><dd><b>M</b> : taille de la fenêtre d'observation (et longueur du filtre RIF). <b>x<sub>M</sub>(n)</b> = [x(n), x(n−1), …, x(n−M+1)]ᵀ (vecteur M × 1).</dd></div>
+    <div><dt>CC et D<sub>Π</sub>(n)</dt><dd><b>CC</b> : matrice du canal (<i>Channel Matrix</i>) de taille <b>M × (M+P)</b>. <b>D<sub>Π</sub>(n)</b> : état du canal (<i>Channel State</i>) contenant les M+P symboles influençant x<sub>M</sub>(n).</dd></div>
+    <div><dt>v(n) ~ N(0, σ<sub>v</sub>²)</dt><dd>Bruit blanc gaussien additif (BBGN) de moyenne nulle et de variance (puissance) <b>σ<sub>v</sub>²</b>. Matrice de covariance : R<sub>v</sub> = σ<sub>v</sub>² I<sub>M</sub>.</dd></div>
+    <div><dt>R<sub>x</sub> , R<sub>d</sub> , r<sub>dx</sub></dt><dd><b>R<sub>x</sub> = E[x xᵀ]</b> (M×M), <b>R<sub>d</sub> = E[D Dᵀ]</b> ((M+P)×(M+P)), <b>r<sub>dx</sub> = E[d(n) x(n)]</b> (M×1).</dd></div>
+    <div><dt>g<sub>opt</sub> , d̂(n) , d̃(n)</dt><dd><b>g<sub>opt</sub></b> : filtre optimal de Wiener (M×1). <b>d̂(n) = g<sub>opt</sub>ᵀ x<sub>M</sub>(n)</b> : estimation réelle. <b>d̃(n) = sign(d̂(n))</b> : décision binaire.</dd></div>
+    <div><dt>ℰ⁺, ℰ⁻ et x<sub>i</sub>⁺, x<sub>i</sub>⁻</dt><dd><b>ℰ⁺</b> (d(n)=+1) et <b>ℰ⁻</b> (d(n)=−1) sont les deux classes. <b>x<sub>i</sub>⁺ = CC·D<sub>i</sub>⁺</b> et <b>x<sub>i</sub>⁻ = CC·D<sub>i</sub>⁻</b> sont leurs représentants sans bruit (prototypes).</dd></div>
+    <div><dt>P₊, P₋, C et ∂ℰ</dt><dd><b>P₊ = P(d=+1 | x)</b> et <b>P₋ = P(d=−1 | x)</b> : probabilités a posteriori. <b>C</b> : constante de normalisation (P₊ + P₋ = 1). <b>∂ℰ = {x | P₊ = P₋}</b> : frontière de décision bayésienne.</dd></div>
+  </dl>
+</section>
+
+<!-- ========================================================================
+     SECTION 1 : LE PROBLÈME DE DÉCONVOLUTION (SLIDE 1) + GRAPH #1
+     ======================================================================== -->
+<h2 id="pb">1. Le problème de déconvolution <span class="slide-tag">Slide 1</span></h2>
+
+<figure class="diagram-card">
+  <div class="diagram-head">
+    <div><span class="diagram-kicker">Chaîne de transmission numérique</span><strong>Du symbole binaire d(n) à la décision d̂(n)</strong></div>
+    <span class="diagram-note">Le canal mélange les symboles ; le bruit s'ajoute ; le récepteur tente de reconstruire d(n).</span>
+  </div>
+  <div class="diagram-scroll">
+    <svg viewBox="0 0 980 215" style="min-width:660px" role="img">
+      <defs>
+        <marker id="arr1" markerWidth="8" markerHeight="8" refX="6.5" refY="4" orient="auto">
+          <path d="M0 0 8 4 0 8Z" fill="var(--mut)"/>
+        </marker>
+      </defs>
+      <path d="M135 98H215M415 98H475M535 98H605M725 98H795M505 178V132" fill="none" stroke="var(--mut)" stroke-width="2" marker-end="url(#arr1)"/>
+      <rect x="20" y="62" width="115" height="72" rx="8" fill="var(--soft)" stroke="var(--bd-strong)"/>
+      <text x="77" y="94" text-anchor="middle" font-size="17" font-weight="800">d(n)</text>
+      <text x="77" y="114" text-anchor="middle" font-size="11" class="muted-text">±1 i.i.d.</text>
+
+      <rect x="215" y="48" width="200" height="100" rx="8" fill="var(--soft)" stroke="var(--bl)" stroke-width="1.5"/>
+      <text x="315" y="74" text-anchor="middle" font-size="12" font-weight="800" fill="var(--bl)">CANAL c(n)</text>
+      <path d="M255 122v-24m24 24V86m24 36v-16m24 16V94m24 28v-10m24 10v-18" stroke="var(--purple)" stroke-width="6"/>
+      <text x="315" y="138" text-anchor="middle" font-size="10.5" class="muted-text">convolution c(n) ∗ d(n)</text>
+
+      <circle cx="505" cy="98" r="30" fill="var(--card)" stroke="var(--bd-strong)"/>
+      <path d="M493 98h24M505 86v24" stroke="var(--heading)" stroke-width="2.4"/>
+
+      <rect x="435" y="178" width="140" height="30" rx="6" fill="var(--soft)" stroke="var(--ac)"/>
+      <text x="505" y="197" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--ac)">v(n) ~ N(0, σᵥ²)</text>
+
+      <rect x="605" y="62" width="120" height="72" rx="8" fill="var(--soft)" stroke="var(--gr)" stroke-width="1.5"/>
+      <text x="665" y="94" text-anchor="middle" font-size="17" font-weight="800" fill="var(--gr)">x(n)</text>
+      <text x="665" y="114" text-anchor="middle" font-size="11" class="muted-text">signal reçu</text>
+
+      <rect x="795" y="54" width="165" height="88" rx="8" fill="var(--purple-soft)" stroke="var(--purple)" stroke-width="1.5"/>
+      <text x="877" y="84" text-anchor="middle" font-size="12" font-weight="800" fill="var(--purple)">RÉCEPTEUR</text>
+      <text x="877" y="105" text-anchor="middle" font-size="14" font-weight="800">Wiener ou Bayes</text>
+      <text x="877" y="124" text-anchor="middle" font-size="11" class="muted-text">→ d̂(n) / d̃(n)</text>
+    </svg>
+  </div>
+</figure>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Comprendre le mélange (IES)</span>
+  <p>
+    Si le canal était parfait, on recevrait simplement le bit envoyé : <b>x(n) = d(n)</b>. Mais dans la réalité, le canal garde la mémoire des bits précédents : à l'instant <b>n</b>, la valeur reçue contient le bit actuel <b>d(n)</b> pondéré par <b>c₀</b>, plus le bit précédent <b>d(n−1)</b> pondéré par <b>c₁</b>, etc., plus un petit décalage aléatoire dû au bruit <b>v(n)</b>.
+  </p>
+  <p>
+    Par exemple, avec un canal <b>c = (1 ; 0,5)</b> : si tu envoies <b>d(n) = +1</b> juste après <b>d(n−1) = −1</b>, la sortie sans bruit vaut <b>1·(+1) + 0,5·(−1) = +0,5</b>. Le bit précédent a « tiré » le signal vers le bas ! C'est l'<b>interférence entre symboles (IES)</b>.
+  </p>
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Modèle mathématique et hypothèses</span>
+  <p>Les hypothèses statistiques posées dès la Slide 1 sont essentielles pour toute la suite :</p>
+  <ul>
+    <li><b>Symboles binaires i.i.d. :</b> d(n) ∈ {−1, +1}, indépendants entre eux, avec P(d(n)=+1) = P(d(n)=−1) = ½.</li>
+    <li><b>Signaux SSL (Stationnaires au Sens Large) :</b> la moyenne est constante dans le temps et la fonction d'autocorrélation r(n, n−k) ne dépend que du décalage k. C'est la condition de validité du filtre de Wiener.</li>
+    <li><b>Canal FIR connu d'ordre P :</b> décrit par le vecteur colonne <span class="u">C</span> = [c₀, c₁, …, c<sub>P</sub>]ᵀ de longueur P + 1.</li>
+    <li><b>Bruit blanc gaussien (BBGN) :</b> v(n) ~ N(0, σ<sub>v</sub>²), indépendant des symboles d(n), de moyenne nulle et non corrélé d'un instant à l'autre : E[v(n)v(n−k)] = σ<sub>v</sub>² δ(k).</li>
+  </ul>
+  <div class="f">x(n) = (c ∗ d)(n) + v(n)
+     = ∑<sub>k=0</sub><sup>P</sup> c<sub>k</sub> · d(n−k) + v(n)
+     = <span class="u">C</span>ᵀ · <span class="u">d</span>(n) + v(n)    avec  <span class="u">d</span>(n) = [ d(n), d(n−1), …, d(n−P) ]ᵀ</div>
+</div>
+
+<!-- INTERACTIVE GRAPH #1 : SIMULATEUR D'IES -->
+<section class="widget-card" aria-label="Simulateur temporel d'interférence entre symboles">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #1 · Simulateur d'IES et de convolution temporelle</h3>
+      <p>Clique sur les bits ci-dessous pour les inverser (+1 ↔ −1) et observe comment le canal mélange chaque bit avec son voisin précédent.</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span class="control-pill">
+      <label for="isiChan">Canal :</label>
+      <select id="isiChan">
+        <option value="1">Canal 1 · c = [1 ; 0,5] (P=1)</option>
+        <option value="2">Canal 2 · c = [1 ; 2] (P=1, écho fort !)</option>
+      </select>
+    </span>
+    <span class="control-pill">
+      <label for="isiSigma">Bruit σ<sub>v</sub> : <strong id="isiSigmaVal">0,25</strong></label>
+      <input type="range" id="isiSigma" min="0" max="1.2" step="0.05" value="0.25" style="width:110px">
+    </span>
+    <span class="control-pill">
+      <label for="isiFocus">Instant observé n :</label>
+      <select id="isiFocus">
+        <option value="1">n = 1</option><option value="2">n = 2</option><option value="3" selected>n = 3</option>
+        <option value="4">n = 4</option><option value="5">n = 5</option><option value="6">n = 6</option><option value="7">n = 7</option>
+      </select>
+    </span>
+    <button class="btn" id="isiNoiseBtn" type="button">Nouveau bruit</button>
+  </div>
+  <div class="bit-bar" id="isiBits" aria-label="Bits binaires émis d(0) à d(7)"></div>
+  <div class="canvas-frame"><canvas id="isiCv" height="300"></canvas></div>
+  <div class="formula-live" id="isiFormula"></div>
+</section>
+
+<!-- ========================================================================
+     SECTION 2 : APPROCHE ① — FILTRE RIF DE WIENER (SLIDES 1–2) + GRAPH #2
+     ======================================================================== -->
+<h2 id="wiener">2. Approche ① : Le filtre RIF de Wiener <span class="slide-tag">Slides 1–2</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · L'idée du filtre de Wiener</span>
+  <p>
+    Pour deviner le bit <b>d(n)</b>, on regarde non seulement l'échantillon actuel <b>x(n)</b>, mais aussi les échantillons récents <b>x(n−1), …, x(n−M+1)</b> regroupés dans un vecteur de taille <b>M</b>.
+  </p>
+  <p>
+    Le filtre RIF de Wiener fabrique une <b>moyenne pondérée</b> : <b>d̂(n) = g₀·x(n) + g₁·x(n−1) + … + g<sub>M−1</sub>·x(n−M+1)</b>. Comment choisir les poids <b>g</b> ? On choisit ceux qui rendent l'erreur moyenne au carré <b>E[(d(n) − d̂(n))²]</b> la plus petite possible (critère <b>MMSE</b> / moindres carrés). Comme la sortie d̂(n) est un nombre réel (par exemple +0,73), on finit par une <b>décision dure</b> : si c'est positif, on décide <b>+1</b> ; si c'est négatif, on décide <b>−1</b>.
+  </p>
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Dérivation complète (cas du cours : M = 3, P = 2)</span>
+  <p>Le vecteur optimal <span class="u">g</span><sub>opt</sub> minimise J(<span class="u">g</span>) = E[(d(n) − <span class="u">g</span>ᵀ<span class="u">x</span>(n))²]. En annulant le gradient ∂J/∂<span class="u">g</span> = 0, on obtient les <b>équations de Wiener–Hopf</b> :</p>
+  <div class="f">R<sub>x</sub> · <span class="u">g</span><sub>opt</sub> = <span class="u">r</span><sub>dx</sub>     où   R<sub>x</sub> = E[ <span class="u">x</span>(n) <span class="u">x</span>ᵀ(n) ]  et  <span class="u">r</span><sub>dx</sub> = E[ d(n) <span class="u">x</span>(n) ]</div>
+
+  <div class="proof-steps">
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">1</span>Mise en forme matricielle du canal (M = 3 observations, P = 2 ⇒ 3 coefficients c₀, c₁, c₂)</div>
+      <p>Les 3 sorties x(n), x(n−1), x(n−2) font intervenir <b>M + P = 3 + 2 = 5 symboles</b> d(n), …, d(n−4). La convolution devient un produit matriciel où <b>CC</b> a une structure décalée (dite de <i>Toeplitz</i>) de taille <b>3 × 5</b> :</p>
+      <div class="matrix-scroll">
+        <div class="matrix-equation">
+          <div class="matrix-unit"><div class="matrix matrix--3x1"><span>x(n)</span><span>x(n−1)</span><span>x(n−2)</span></div><span class="matrix-name">x(n) · 3×1</span></div>
+          <span class="equation-symbol">=</span>
+          <div class="matrix-unit"><div class="matrix matrix--3x5"><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span><span class="zero">0</span><span class="zero">0</span><span class="zero">0</span><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span><span class="zero">0</span><span class="zero">0</span><span class="zero">0</span><span class="accent">c₀</span><span class="accent">c₁</span><span class="accent">c₂</span></div><span class="matrix-name">CC · 3×5</span></div>
+          <span class="equation-symbol">×</span>
+          <div class="matrix-unit"><div class="matrix matrix--5x1"><span>d(n)</span><span>d(n−1)</span><span>d(n−2)</span><span>d(n−3)</span><span>d(n−4)</span></div><span class="matrix-name">D<sub>Π</sub>(n) · 5×1</span></div>
+          <span class="equation-symbol">+</span>
+          <div class="matrix-unit matrix-unit--noise"><div class="matrix matrix--3x1"><span>v(n)</span><span>v(n−1)</span><span>v(n−2)</span></div><span class="matrix-name">v(n) · 3×1</span></div>
+        </div>
+      </div>
+      <div class="f"><span class="u">x</span>(n) = CC · <span class="u">D</span><sub>Π</sub>(n) + <span class="u">v</span>(n)</div>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">2</span>Développement complet de la matrice d'autocorrélation R<sub>x</sub></div>
+      <div class="f">R<sub>x</sub> = E[ <span class="u">x</span>(n) <span class="u">x</span>ᵀ(n) ]
+    = E[ (CC·<span class="u">D</span><sub>Π</sub> + <span class="u">v</span>) (<span class="u">D</span><sub>Π</sub>ᵀ·CCᵀ + <span class="u">v</span>ᵀ) ]
+    = CC · E[<span class="u">D</span><sub>Π</sub> <span class="u">D</span><sub>Π</sub>ᵀ] · CCᵀ  +  CC · E[<span class="u">D</span><sub>Π</sub> <span class="u">v</span>ᵀ]  +  E[<span class="u">v</span> <span class="u">D</span><sub>Π</sub>ᵀ] · CCᵀ  +  E[<span class="u">v</span> <span class="u">v</span>ᵀ]</div>
+      <p><b>Pourquoi les deux termes croisés s'annulent ?</b> Parce que les symboles <span class="u">D</span><sub>Π</sub> et le bruit <span class="u">v</span> sont <b>indépendants</b> et de <b>moyenne nulle</b> :</p>
+      <div class="f">E[<span class="u">D</span><sub>Π</sub> <span class="u">v</span>ᵀ] = E[<span class="u">D</span><sub>Π</sub>] · E[<span class="u">v</span>ᵀ] = <span class="u">0</span> · <span class="u">0</span>ᵀ = 0    et de même    E[<span class="u">v</span> <span class="u">D</span><sub>Π</sub>ᵀ] = 0</div>
+      <p>Et comme le bruit est blanc de variance σ<sub>v</sub>², on a <b>R<sub>v</sub> = E[<span class="u">v</span> <span class="u">v</span>ᵀ] = σ<sub>v</sub>² · I₃</b>.</p>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">3</span>Calcul exact de R<sub>d</sub> = E[D<sub>Π</sub> D<sub>Π</sub>ᵀ]</div>
+      <div class="f">E[ d(n) ]       = (+1)·½ + (−1)·½ = 0
+E[ d²(n) ]      = (+1)²·½ + (−1)²·½ = 1     ⇒  σ<sub>d</sub>² = 1
+r<sub>d</sub>(n, n−k)      = E[ d(n) d(n−k) ] = E[d(n)]·E[d(n−k)] = 0   pour tout k ≠ 0  (indépendance)
+
+⇒  R<sub>d</sub> = σ<sub>d</sub>² · I₅ = I₅
+⇒  <b>R<sub>x</sub> = CC · CCᵀ + σ<sub>v</sub>² · I₃</b></div>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">4</span>Calcul composante par composante de r<sub>dx</sub> et formule finale de g<sub>opt</sub></div>
+      <p>Calculons chacune des 3 lignes de <span class="u">r</span><sub>dx</sub> = E[ d(n) · <span class="u">x</span>(n) ] en utilisant l'indépendance des symboles entre eux et avec le bruit :</p>
+      <div class="f">Ligne 1 : E[ d(n) · ( c₀ d(n) + c₁ d(n−1) + c₂ d(n−2) + v(n) ) ]   = c₀·E[d²(n)] + 0 + 0 + 0 = <b>c₀</b>
+Ligne 2 : E[ d(n) · ( c₀ d(n−1) + c₁ d(n−2) + c₂ d(n−3) + v(n−1) ) ] = 0 + 0 + 0 + 0           = <b>0</b>
+Ligne 3 : E[ d(n) · ( c₀ d(n−2) + c₁ d(n−3) + c₂ d(n−4) + v(n−2) ) ] = 0 + 0 + 0 + 0           = <b>0</b></div>
+      <p>D'où le filtre de Wiener optimal et la décision dure (<b>égalisation</b>) :</p>
+      <div class="f"><span class="u">r</span><sub>dx</sub>  = [ c₀ , 0 , 0 ]ᵀ
+<span class="u">g</span><sub>opt</sub> = ( CC · CCᵀ + σ<sub>v</sub>² · I₃ )⁻¹ · [ c₀ , 0 , 0 ]ᵀ
+d̂(n) = <span class="u">g</span><sub>opt</sub>ᵀ · <span class="u">x</span>(n)   ⇒   <b>d̃(n) = sign( d̂(n) )</b></div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERACTIVE GRAPH #2 : SOLVEUR NUMÉRIQUE WIENER-HOPF -->
+<section class="widget-card" aria-label="Solveur numérique Wiener-Hopf">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #2 · Solveur numérique Wiener–Hopf (M = 2, P = 1)</h3>
+      <p>Vois en direct comment R<sub>x</sub> = CC·CCᵀ + σ<sub>v</sub>²I₂, son inverse, le filtre g<sub>opt</sub> et l'erreur quadratique minimale J<sub>min</sub> évoluent avec le canal et le bruit.</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span class="control-pill">
+      <label for="wChan">Canal :</label>
+      <select id="wChan">
+        <option value="1">Canal 1 · c = [1 ; 0,5]</option>
+        <option value="2">Canal 2 · c = [1 ; 2]</option>
+      </select>
+    </span>
+    <span class="control-pill">
+      <label for="wSigma">Écart-type bruit σ<sub>v</sub> : <strong id="wSigmaVal">0,40</strong></label>
+      <input type="range" id="wSigma" min="0.05" max="2.0" step="0.05" value="0.4" style="width:130px">
+    </span>
+  </div>
+  <div class="wiener-grid">
+    <div>
+      <div class="num-matrices" id="wMatrices"></div>
+      <div class="num-stat-row" id="wStats"></div>
+      <div class="box tip" id="wExplain" style="margin-top:12px;margin-bottom:0"></div>
+    </div>
+    <div class="canvas-frame"><canvas id="wCv" height="270"></canvas></div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SECTION 3 : APPROCHE ② — CLASSIFICATION & ÉTATS DU CANAL (SLIDES 2–3) + GRAPH #3
+     ======================================================================== -->
+<h2 id="classif">3. Approche ② : Aspect classification &amp; États du canal <span class="slide-tag">Slides 2–3</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Transformer la déconvolution en jeu de points</span>
+  <p>
+    Oublions un instant les filtres et regardons ce que fait le canal géométriquement. On observe un couple de deux valeurs reçues <b>(x(n) ; x(n−1))</b>, que l'on peut placer comme un point sur une feuille 2D (abscisse = x(n), ordonnée = x(n−1)).
+  </p>
+  <p>
+    <b>Sans bruit</b>, comme il n'y a que 3 bits binaires en jeu (d(n), d(n−1), d(n−2)), il n'existe que <b>2³ = 8 combinaisons possibles</b>, donc seulement <b>8 points possibles</b> sur la feuille !
+    Les 4 points où <b>d(n) = +1</b> forment la classe <span class="o"><b>ℰ⁺</b></span> (cercles orange), et les 4 points où <b>d(n) = −1</b> forment la classe <span class="b"><b>ℰ⁻</b></span> (croix bleues).
+  </p>
+  <p>
+    <b>Avec le bruit</b>, le signal reçu tombe un peu à côté du vrai point idéal : chaque point idéal (appelé <b>représentant</b> ou <b>prototype</b>) s'entoure d'un <b>nuage aléatoire</b>. Retrouver d(n), c'est donc décider si le point reçu appartient au nuage <span class="o"><b>ℰ⁺</b></span> ou au nuage <span class="b"><b>ℰ⁻</b></span> !
+  </p>
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Formalisme des classes ℰ⁺ et ℰ⁻ (M = 2, P = 1)</span>
+  <p>Pour visualiser dans le plan ℝ², on choisit <b>M = 2</b> observations et un canal d'ordre <b>P = 1</b> (2 coefficients c₀, c₁). Le vecteur d'état <span class="u">D</span><sub>Π</sub>(n) contient M + P = <b>3 symboles</b> :</p>
+  <div class="f"><span class="u">x</span>(n) = CC · <span class="u">D</span><sub>Π</sub>(n) + <span class="u">v</span>(n)  =  ⎡ c₀  c₁  0 ⎤ · ⎡ d(n)   ⎤ + ⎡ v(n)   ⎤
+                              ⎣ 0   c₀  c₁⎦   ⎢ d(n−1) ⎥   ⎣ v(n−1) ⎦
+                                              ⎣ d(n−2) ⎦</div>
+  <ul>
+    <li><b>Classe ℰ⁺</b> : ensemble des 4 représentants sans bruit <span class="u">x</span><sub>i</sub>⁺ = CC·<span class="u">D</span><sub>i</sub>⁺ tels que d(n) = +1 (pour i = 1, 2, 3, 4).</li>
+    <li><b>Classe ℰ⁻</b> : ensemble des 4 représentants sans bruit <span class="u">x</span><sub>i</sub>⁻ = CC·<span class="u">D</span><sub>i</sub>⁻ tels que d(n) = −1 (pour i = 1, 2, 3, 4).</li>
+    <li><b>Avec bruit :</b> toute observation s'écrit <span class="u">x</span>(n) = <span class="u">x</span><sub>i</sub>⁺ + <span class="u">v</span>(n) ou <span class="u">x</span>(n) = <span class="u">x</span><sub>i</sub>⁻ + <span class="u">v</span>(n).</li>
+  </ul>
+</div>
+
+<!-- INTERACTIVE GRAPH #3 : EXPLORATEUR DES 8 ÉTATS DU CANAL -->
+<section class="widget-card" aria-label="Explorateur géométrique des 8 états du canal">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #3 · Explorateur des 8 états du canal</h3>
+      <p>Clique ou survole n'importe quelle ligne du tableau (ou un point du plan) pour voir le calcul exact de ses coordonnées et visualiser les nuages de bruit.</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span class="control-pill">
+      <label for="expChan">Exemple du cours :</label>
+      <select id="expChan">
+        <option value="1">Exemple 1 (Slide 3) · CC = [[1, ½, 0], [0, 1, ½]]</option>
+        <option value="2">Exemple 2 (Slide 10) · CC = [[1, 2, 0], [0, 1, 2]]</option>
+      </select>
+    </span>
+    <label class="control-pill" style="cursor:pointer">
+      <input type="checkbox" id="expCloud"> Afficher les nuages de bruit (+ v(n))
+    </label>
+    <span class="control-pill" id="expSigmaWrap" style="display:none">
+      <label for="expSigma">σ<sub>v</sub> : <strong id="expSigmaVal">0,35</strong></label>
+      <input type="range" id="expSigma" min="0.1" max="1.2" step="0.05" value="0.35" style="width:95px">
+    </span>
+  </div>
+  <div class="constellation-grid">
+    <div>
+      <div class="wrap"><table id="expTab"></table></div>
+      <div class="formula-live" id="expDetail"></div>
+    </div>
+    <div class="canvas-frame"><canvas id="expCv" height="360"></canvas></div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     SECTION 4 : CLASSIFICATION BAYÉSIENNE & CRITÈRE MAP (SLIDES 4–5)
+     ======================================================================== -->
+<h2 id="bayes">4. Classification bayésienne &amp; Critère MAP <span class="slide-tag">Slides 4–5</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Quelle est la meilleure règle de décision ?</span>
+  <p>
+    Quand les nuages orange (<span class="o">ℰ⁺</span>) et bleus (<span class="b">ℰ⁻</span>) se touchent à cause du bruit, personne ne peut avoir 100 % raison. Quel est alors l'objectif le plus intelligent ? <b>Se tromper le moins souvent possible !</b>
+  </p>
+  <p>
+    Pour un point reçu <b>x</b>, si la probabilité qu'il vienne de ℰ⁺ est de 72 % et celle qu'il vienne de ℰ⁻ est de 28 %, tu choisis évidemment <b>+1</b> : ton risque d'erreur tombe à 28 % (au lieu de 72 %). Choisir systématiquement la classe la plus probable <i>après avoir vu les données</i>, c'est exactement le critère <b>MAP (Maximum A Posteriori)</b>.
+  </p>
+</div>
+
+<div class="box">
+  <b>Distinction importante : Probabilité P(A) vs Densité p(x)</b><br>
+  • <b>P(d(n)=+1)</b> est une vraie <b>probabilité</b> (entre 0 et 1) car d(n) est discret (+1 ou −1).<br>
+  • <b>p(<span class="u">x</span>)</b> est une <b>densité de probabilité</b> car <span class="u">x</span> est continu dans ℝ². Elle mesure la concentration autour de <span class="u">x</span> (elle peut dépasser 1 si le nuage est très serré).<br>
+  • La barre verticale <b>« | »</b> se lit toujours <b>« sachant »</b>.
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Du risque bayésien au théorème de Bayes</span>
+  <div class="proof-steps">
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">1</span>Minimiser la probabilité d'erreur = Maximiser l'a posteriori (MAP)</div>
+      <p>Si l'on choisit une classe candidate <b>a ∈ {−1, +1}</b> après avoir observé <span class="u">x</span>(n), la probabilité de commettre une erreur vaut :</p>
+      <div class="f">P( erreur | <span class="u">x</span>(n) ) = P( d(n) ≠ a | <span class="u">x</span>(n) ) = 1 − P( d(n) = a | <span class="u">x</span>(n) )</div>
+      <p>Minimiser <b>1 − P(d=a | <span class="u">x</span>)</b> revient mathématiquement à <b>maximiser P(d=a | <span class="u">x</span>)</b> :</p>
+      <div class="f">d̂<sub>MAP</sub>(n) = argmin<sub>a ∈ {−1,+1}</sub> P( a ≠ d(n) | <span class="u">x</span>(n) )  =  <b>argmax<sub>a ∈ {−1,+1}</sub> P( d(n) = a | <span class="u">x</span>(n) )</b></div>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">2</span>Théorème de Bayes : comment calculer P(d(n) | x(n)) ?</div>
+      <p>On ne connaît pas directement P(d | <span class="u">x</span>), mais on connaît la loi de <span class="u">x</span> sachant d (grâce au canal et au bruit gaussien). Le théorème de Bayes inverse le conditionnement :</p>
+      <div class="eq-box">
+        <span>P(d(n) | <span class="u">x</span>(n)) =</span>
+        <span class="frac"><span class="frac-num">p(d(n), <span class="u">x</span>(n))</span><span class="frac-den">p(<span class="u">x</span>(n))</span></span>
+        <span>=</span>
+        <span class="frac"><span class="frac-num"><b>p(<span class="u">x</span>(n) | d(n))</b> · <b>P(d(n))</b></span><span class="frac-den">p(<span class="u">x</span>(n))</span></span>
+      </div>
+      <p>Comme le dénominateur <b>p(<span class="u">x</span>(n))</b> (l'évidence) ne dépend pas de d(n), maximiser P(d(n) | <span class="u">x</span>(n)) revient à maximiser le numérateur <b>p(<span class="u">x</span>(n) | d(n)) · P(d(n))</b>.</p>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">3</span>Cas particulier fondamental : quand MAP = ML (Maximum de Vraisemblance)</div>
+      <p>Dans notre problème de transmission binaire équiprobable, l'a priori est constant : <b>P(d(n) = +1) = P(d(n) = −1) = ½</b>. Ce facteur constant ½ n'influence donc pas la comparaison :</p>
+      <div class="f">P(d=+1) = P(d=−1) = ½   ⇒   argmax<sub>d</sub> [ p(<span class="u">x</span>|d) · ½ ]  =  argmax<sub>d</sub> p(<span class="u">x</span>|d)   ⇒   <b>MAP = ML</b></div>
+    </div>
+  </div>
+</div>
+
+<figure class="diagram-card">
+  <div class="diagram-head">
+    <div><span class="diagram-kicker">Architecture de la règle de Bayes</span><strong>Combiner les données observées et la connaissance préalable</strong></div>
+  </div>
+  <div class="concept-flow">
+    <div class="concept-node concept-node--likelihood">
+      <small>Vraisemblance (Likelihood)</small>
+      <strong>p(<span class="u">x</span> | d)</strong>
+      <span>« Si le bit émis était d, quelle est la plausibilité de recevoir ce point <span class="u">x</span> ? »</span>
+    </div>
+    <div class="concept-operator">×</div>
+    <div class="concept-node concept-node--prior">
+      <small>A priori (Prior)</small>
+      <strong>P(d)</strong>
+      <span>« Quelle était la probabilité de la classe d avant même de regarder <span class="u">x</span> ? »</span>
+    </div>
+    <div class="concept-operator">→</div>
+    <div class="concept-node concept-node--posterior">
+      <small>A posteriori (Posterior)</small>
+      <strong>P(d | <span class="u">x</span>)</strong>
+      <span>« Probabilité finale de d après observation. On choisit le plus grand ! »</span>
+    </div>
+  </div>
+  <div class="normalizer">÷ p(<span class="u">x</span>) : constante de normalisation garantissant P₊ + P₋ = 1</div>
+</figure>
+
+<!-- ========================================================================
+     SECTION 5 : VRAISEMBLANCE, MARGINALISATION & MÉLANGE GAUSSIEN (SLIDES 5–7) + GRAPH #4
+     ======================================================================== -->
+<h2 id="vrais">5. Vraisemblance, Marginalisation &amp; Mélange Gaussien <span class="slide-tag">Slides 5–7</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Chaque prototype « vote » avec une cloche gaussienne</span>
+  <p>
+    Pour évaluer la vraisemblance de la classe <span class="o"><b>ℰ⁺</b></span>, on a un petit souci : on sait que <b>d(n) = +1</b>, mais on ne sait pas quels étaient les deux bits passés <b>d(n−1)</b> et <b>d(n−2)</b> ! Il y a donc 4 prototypes possibles <span class="o"><b>x₁⁺, x₂⁺, x₃⁺, x₄⁺</b></span>.
+  </p>
+  <p>
+    La solution (appelée <b>marginalisation</b>) est très naturelle : on pose une <b>cloche gaussienne</b> (en forme de montagne) sur chacun des 4 prototypes de ℰ⁺, puis on <b>additionne leurs hauteurs</b> au point reçu <span class="u">x</span>. On fait pareil pour les 4 prototypes de <span class="b"><b>ℰ⁻</b></span>. Plus un prototype est proche de <span class="u">x</span>, plus son vote exponentiel est fort. La classe qui récolte le score total le plus élevé gagne !
+  </p>
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Dérivation exacte de P₊ et P₋ (Slides 5–7)</span>
+  <div class="proof-steps">
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">1</span>Marginalisation sur les symboles passés inconnus</div>
+      <p>Rappel de marginalisation : <b>P(X) = ∑<sub>yᵢ</sub> P(X, Y = yᵢ)</b>. En sommant sur les 4 états possibles <span class="u">D</span><sub>i</sub>⁺ = [+1, ±1, ±1]ᵀ :</p>
+      <div class="eq-box">
+        <span>p(<span class="u">x</span>(n) | d(n)=+1) =</span>
+        <span class="frac"><span class="frac-num">p(<span class="u">x</span>(n), d(n)=+1)</span><span class="frac-den">P(d(n)=+1)</span></span>
+        <span>= ∑<sub>i=1..4</sub></span>
+        <span class="frac"><span class="frac-num">p(<span class="u">x</span>(n), <span class="u">D</span><sub>Π</sub>=<span class="u">D</span><sub>i</sub>⁺)</span><span class="frac-den">P(d(n)=+1)</span></span>
+        <span>= ∑<sub>i=1..4</sub> p(<span class="u">x</span>(n) | <span class="u">D</span><sub>Π</sub>=<span class="u">D</span><sub>i</sub>⁺) ·</span>
+        <span class="frac"><span class="frac-num">P(<span class="u">D</span><sub>Π</sub>=<span class="u">D</span><sub>i</sub>⁺)</span><span class="frac-den">P(d(n)=+1)</span></span>
+      </div>
+      <p>Comme les 8 états sont équiprobables, P(<span class="u">D</span><sub>Π</sub> = <span class="u">D</span><sub>i</sub>⁺) = 1/8 et P(d=+1) = 1/2, donc le rapport vaut exactement <b>(1/8)/(1/2) = 1/4</b>.</p>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">2</span>Loi gaussienne conditionnelle autour de chaque prototype x<sub>i</sub>⁺</div>
+      <p>À état fixé <span class="u">D</span><sub>Π</sub> = <span class="u">D</span><sub>i</sub>⁺, le vecteur reçu vaut <span class="u">x</span>(n) = CC·<span class="u">D</span><sub>i</sub>⁺ + <span class="u">v</span>(n). Comme <span class="u">v</span>(n) ~ N(<span class="u">0</span>, σ<sub>v</sub>²I₂), <span class="u">x</span>(n) est un vecteur gaussien de :</p>
+      <ul>
+        <li><b>Moyenne conditionnelle :</b> <span class="u">m</span> = E[<span class="u">x</span>(n) | <span class="u">D</span><sub>i</sub>⁺] = CC·<span class="u">D</span><sub>i</sub>⁺ + E[<span class="u">v</span>(n)] = <b><span class="u">x</span><sub>i</sub>⁺</b></li>
+        <li><b>Matrice de covariance :</b> Σ = E[(<span class="u">x</span> − <span class="u">x</span><sub>i</sub>⁺)(<span class="u">x</span> − <span class="u">x</span><sub>i</sub>⁺)ᵀ | <span class="u">D</span><sub>i</sub>⁺] = E[<span class="u">v</span> <span class="u">v</span>ᵀ] = <b>σ<sub>v</sub>² I₂</b></li>
+      </ul>
+      <p>Rappel de la densité d'un vecteur gaussien de dimension n : <span class="u">x</span> ~ N(<span class="u">m</span>, Σ) :</p>
+      <div class="eq-box">
+        <span>p(<span class="u">x</span>) =</span>
+        <span class="frac"><span class="frac-num">1</span><span class="frac-den">√( (2π)ⁿ · det(Σ) )</span></span>
+        <span>· exp { −½ (<span class="u">x</span> − <span class="u">m</span>)ᵀ Σ⁻¹ (<span class="u">x</span> − <span class="u">m</span>) }</span>
+      </div>
+      <p>En appliquant à <b>n = 2</b> et <b>Σ = σ<sub>v</sub>² I₂</b> (où det(σ<sub>v</sub>² I₂) = (σ<sub>v</sub>²)² et Σ⁻¹ = (1/σ<sub>v</sub>²) I₂) :</p>
+      <div class="eq-box">
+        <span>p(<span class="u">x</span>(n) | <span class="u">D</span><sub>Π</sub>=<span class="u">D</span><sub>i</sub>⁺) =</span>
+        <span class="frac"><span class="frac-num">1</span><span class="frac-den">2π σ<sub>v</sub>²</span></span>
+        <span>· exp { −</span>
+        <span class="frac"><span class="frac-num">‖<span class="u">x</span>(n) − <span class="u">x</span><sub>i</sub>⁺‖²</span><span class="frac-den">2 σ<sub>v</sub>²</span></span>
+        <span>}</span>
+      </div>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">3</span>Constante de normalisation C et règle de décision finale</div>
+      <p>En regroupant tous les facteurs constants communs dans une constante de normalisation <b>C</b> de sorte que <b>P₊ + P₋ = 1</b> (ici pour des a priori égaux ; avec un a priori quelconque on multiplie par P(d=±1)) :</p>
+      <div class="f">P₊ = P(d(n)=+1 | <span class="u">x</span>(n)) = (1/C) · ∑<sub>i=1</sub><sup>4</sup> exp{ −‖<span class="u">x</span>(n) − <span class="u">x</span><sub>i</sub>⁺‖² / (2σ<sub>v</sub>²) }
+P₋ = P(d(n)=−1 | <span class="u">x</span>(n)) = (1/C) · ∑<sub>i=1</sub><sup>4</sup> exp{ −‖<span class="u">x</span>(n) − <span class="u">x</span><sub>i</sub>⁻‖² / (2σ<sub>v</sub>²) }
+
+avec  C = ∑<sub>i=1</sub><sup>4</sup> exp{ −‖<span class="u">x</span>(n) − <span class="u">x</span><sub>i</sub>⁺‖² / (2σ<sub>v</sub>²) }  +  ∑<sub>i=1</sub><sup>4</sup> exp{ −‖<span class="u">x</span>(n) − <span class="u">x</span><sub>i</sub>⁻‖² / (2σ<sub>v</sub>²) }
+
+Règle MAP :  si <b>P₊ &gt; P₋</b> ⇒ d̂(n) = +1 (∈ ℰ⁺)    |    si <b>P₊ &lt; P₋</b> ⇒ d̂(n) = −1 (∈ ℰ⁻)</div>
+    </div>
+  </div>
+</div>
+
+<!-- INTERACTIVE GRAPH #4 : VISUALISEUR DE MARGINALISATION & CLOCHES GAUSSIENNES -->
+<section class="widget-card" aria-label="Visualiseur de marginalisation et cloches gaussiennes">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #4 · Visualiseur de marginalisation &amp; votes gaussiens</h3>
+      <p>Coupe 1D le long de x(n) à x(n−1) fixé : observe les 4 cloches individuelles de ℰ⁺ (pointillés orange), les 4 de ℰ⁻ (pointillés bleus) et leurs sommes (traits pleins). Déplace le point test pour voir le vote exact de chaque prototype !</p>
+    </div>
+  </div>
+  <div class="toolbar">
+    <span class="control-pill">
+      <label for="gmChan">Canal :</label>
+      <select id="gmChan">
+        <option value="1">Exemple 1 · c = [1 ; 0,5]</option>
+        <option value="2">Exemple 2 · c = [1 ; 2]</option>
+      </select>
+    </span>
+    <span class="control-pill">
+      <label for="gmSigma">σ<sub>v</sub> : <strong id="gmSigmaVal">0,55</strong></label>
+      <input type="range" id="gmSigma" min="0.15" max="1.6" step="0.05" value="0.55" style="width:100px">
+    </span>
+    <span class="control-pill">
+      <label for="gmX1">Test x(n) : <strong id="gmX1Val">0,40</strong></label>
+      <input type="range" id="gmX1" min="-3.5" max="3.5" step="0.1" value="0.4" style="width:105px">
+    </span>
+    <span class="control-pill">
+      <label for="gmX2">Coupe x(n−1) : <strong id="gmX2Val">0,50</strong></label>
+      <input type="range" id="gmX2" min="-3.5" max="3.5" step="0.1" value="0.5" style="width:105px">
+    </span>
+  </div>
+  <div class="canvas-frame"><canvas id="gmCv" height="275"></canvas></div>
+  <div class="wrap" style="margin-top:14px"><table id="gmTab"></table></div>
+  <div class="formula-live" id="gmSummary"></div>
+</section>
+
+<!-- ========================================================================
+     SECTION 6 : LABORATOIRE INTERACTIF COMPLET (GRAPHS #5 & #6)
+     ======================================================================== -->
+<h2 id="lab">6. Laboratoire interactif : Carte 2D &amp; Taux d'erreur (BER) <span class="slide-tag">Slides 7–10</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Compare Bayes et Wiener en temps réel</span>
+  <p>
+    Sur la carte ci-dessous, chaque pixel est coloré selon la probabilité bayésienne <b>P₊(<span class="u">x</span>)</b> : <span class="o"><b>orange</b></span> là où Bayes décide +1, <span class="b"><b>bleu</b></span> là où Bayes décide −1, et la courbe noire/blanche entre les deux est la <b>frontière bayésienne ∂ℰ</b>. La <span class="g"><b>droite verte</b></span> est la frontière du filtre de Wiener.
+  </p>
+</div>
+
+<!-- INTERACTIVE GRAPH #5 : CARTE 2D DE DÉCISION -->
+<section class="widget-card" aria-label="Laboratoire 2D de classification bayésienne">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #5 · Carte de décision 2D (Bayes MAP vs Wiener)</h3>
+      <p>Survole ou touche le plan pour inspecter n'importe quelle observation x₂(n).</p>
+    </div>
+    <div class="legend">
+      <span class="legend-item"><i class="legend-dot"></i> ℰ⁺ (+1)</span>
+      <span class="legend-item"><i class="legend-cross"></i> ℰ⁻ (−1)</span>
+      <span class="legend-item"><i class="legend-boundary"></i> Frontière Bayes ∂ℰ</span>
+      <span class="legend-item"><i class="legend-line"></i> Droite Wiener</span>
+    </div>
+  </div>
+  <div class="lab-grid">
+    <div>
+      <div class="plot-wrap">
+        <canvas id="cv" width="720" height="720"></canvas>
+        <canvas id="hoverCv" width="720" height="720" aria-hidden="true"></canvas>
+      </div>
+      <p class="plot-help">Survole ou touche la carte pour afficher P₊, P₋, le score de Wiener et le prototype le plus proche.</p>
+    </div>
+    <aside class="lab-controls">
+      <div class="control-block">
+        <div class="control-topline"><label for="sel">Canal étudié</label></div>
+        <select id="sel">
+          <option value="1">Exemple 1 · c = (1 ; 0,5) · séparable</option>
+          <option value="2">Exemple 2 · c = (1 ; 2) · entrelacé</option>
+        </select>
+      </div>
+      <div class="control-block">
+        <div class="control-topline"><label for="sg">Bruit σ<sub>v</sub> (écart-type)</label><output class="value-pill" id="sgv">0,40</output></div>
+        <input type="range" id="sg" min="0.05" max="2.5" step="0.05" value="0.4">
+        <div class="range-scale"><span>0,05 (quasi nul)</span><span>2,50 (très fort)</span></div>
+      </div>
+      <div class="control-block">
+        <div class="control-topline"><label for="pr">A priori P(d = +1)</label><output class="value-pill" id="prv">0,50</output></div>
+        <input type="range" id="pr" min="0.05" max="0.95" step="0.05" value="0.5">
+        <div class="range-scale"><span>ℰ⁻ favorisée</span><span>MAP=ML</span><span>ℰ⁺ favorisée</span></div>
+      </div>
+      <div class="toggle-list">
+        <label class="toggle-row" for="cw"><span>Droite de Wiener (gᵀx=0)</span><span class="switch"><input type="checkbox" id="cw" checked><span></span></span></label>
+        <label class="toggle-row" for="cg"><span>Vecteur normal g<sub>opt</sub></span><span class="switch"><input type="checkbox" id="cg"><span></span></span></label>
+        <label class="toggle-row" for="cs"><span>Échantillons bruités (320)</span><span class="switch"><input type="checkbox" id="cs" checked><span></span></span></label>
+        <label class="toggle-row" for="cc"><span>Cercles 1σ autour des prototypes</span><span class="switch"><input type="checkbox" id="cc"><span></span></span></label>
+      </div>
+      <button class="btn btn-primary" id="rs" type="button">Nouveau tirage aléatoire</button>
+      <div class="live-decision" id="ro" aria-live="polite">
+        <div class="empty-state">Pointe une zone du graphique pour inspecter la décision.</div>
+      </div>
+    </aside>
+  </div>
+  <div class="metrics-grid" id="er" aria-live="polite"></div>
+</section>
+
+<!-- INTERACTIVE GRAPH #6 : COURBE BER EN FONCTION DE SIGMA_V -->
+<section class="widget-card" aria-label="Courbe du taux d'erreur binaire BER en fonction du bruit">
+  <div class="widget-head">
+    <div>
+      <h3>Graphique interactif #6 · Taux d'erreur (BER) en fonction du bruit σ<sub>v</sub></h3>
+      <p>Synchronisé avec le canal et l'a priori du laboratoire ci-dessus (estimé sur 2 000 tirages par point). La ligne verticale indique ton réglage actuel de σ<sub>v</sub>.</p>
+    </div>
+  </div>
+  <div class="canvas-frame"><canvas id="berCv" height="270"></canvas></div>
+  <div class="box tip" id="berNote" style="margin-top:12px;margin-bottom:0"></div>
+</section>
+
+<!-- ========================================================================
+     SECTION 7 & 8 : FRONTIÈRES, SÉPARABILITÉ LINÉAIRE & EXEMPLE 2 (SLIDES 8–10)
+     ======================================================================== -->
+<h2 id="fron">7. Frontières de décision, Séparabilité linéaire &amp; Exemple 2 <span class="slide-tag">Slides 8–10</span></h2>
+
+<div class="layer-clair">
+  <span class="layer-badge layer-badge--clair">En clair · Pourquoi Wiener échoue sur l'Exemple 2</span>
+  <p>
+    Un filtre RIF de Wiener ne sait tracer qu'une <b>seule droite</b> passant par l'origine : <b>g₀·x(n) + g₁·x(n−1) = 0</b>. Cette droite coupe la feuille en deux moitiés (deux <b>demi-plans</b>) : tout ce qui est d'un côté est classé +1, tout ce qui est de l'autre côté est classé −1.
+  </p>
+  <p>
+    Dans l'<b>Exemple 1</b> (c = [1 ; 0,5]), tous les points <span class="o">ℰ⁺</span> sont à droite (x(n) ≥ +0,5) et tous les points <span class="b">ℰ⁻</span> sont à gauche (x(n) ≤ −0,5). Une simple droite verticale les sépare parfaitement !
+  </p>
+  <p>
+    Dans l'<b>Exemple 2</b> (c = [1 ; 2]), le deuxième coefficient (2) est plus grand que le premier (1) : l'écho du bit passé est plus fort que le bit actuel ! Résultat : les points <span class="o">ℰ⁺</span> et <span class="b">ℰ⁻</span> s'<b>entrelacent</b> comme les cases d'un damier. <b>Aucune droite au monde ne peut les séparer !</b> Même sans aucun bruit (σ<sub>v</sub> → 0), Wiener se trompe sur au moins 2 prototypes sur 8 (soit <b>25 % d'erreur plancher</b>), alors que la frontière bayésienne serpente entre les points et descend à <b>0 % d'erreur</b>.
+  </p>
+</div>
+
+<div class="layer-math">
+  <span class="layer-badge layer-badge--math">En profondeur · Géométrie de ∂ℰ, rôle de σ<sub>v</sub>² et analyse de l'Exemple 2</span>
+  <div class="proof-steps">
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">1</span>Hyperplan séparateur du filtre de Wiener (Slide 9)</div>
+      <div class="f">d̂(n) = <span class="u">g</span><sub>wien</sub>ᵀ · <span class="u">x</span>(n) = g₀ x(n) + g₁ x(n−1)
+• Demi-plan ℰ⁺ : { <span class="u">x</span> | <span class="u">g</span><sub>wien</sub>ᵀ <span class="u">x</span> &gt; 0 }  ⇒  d̃(n) = +1
+• Demi-plan ℰ⁻ : { <span class="u">x</span> | <span class="u">g</span><sub>wien</sub>ᵀ <span class="u">x</span> &lt; 0 }  ⇒  d̃(n) = −1
+• Frontière    : { <span class="u">x</span> | <span class="u">g</span><sub>wien</sub>ᵀ <span class="u">x</span> = 0 }  (droite dans ℝ², hyperplan dans ℝ<sup>M</sup>, orthogonale à <span class="u">g</span><sub>wien</sub>)</div>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">2</span>Influence de la variance du bruit σ<sub>v</sub>² sur ∂ℰ (Slides 8 &amp; 10)</div>
+      <ul>
+        <li><b>Lorsque σ<sub>v</sub>² est grand :</b> les cloches gaussiennes sont très larges et se chevauchent fortement → la frontière ∂ℰ = {<span class="u">x</span> | P₊ = P₋} est une courbe <b>douce et lisse</b>, mais le taux d'erreur minimal augmente inévitablement.</li>
+        <li><b>Lorsque σ<sub>v</sub>² → 0 (bruit très faible) :</b> dans chaque somme ∑ exp(−‖<span class="u">x</span> − <span class="u">x</span><sub>i</sub>‖² / (2σ<sub>v</sub>²)), le terme du prototype le plus proche écrase exponentiellement tous les autres. La règle MAP devient alors la règle du <b>plus proche voisin</b> : la frontière ∂ℰ converge vers une frontière <b>linéaire par morceaux</b> (diagramme de <i>Voronoï</i>, faite de médiatrices entre prototypes de classes opposées — exactement le dessin en zigzag de la Slide 10 !).</li>
+      </ul>
+    </div>
+
+    <div class="proof-step">
+      <div class="proof-step-title"><span class="step-num">3</span>Preuve géométrique de la non-séparabilité de l'Exemple 2 (Slide 10)</div>
+      <p>Pour <b>CC = [[1, 2, 0], [0, 1, 2]]</b>, les 8 prototypes exacts sont :</p>
+      <div class="f">ℰ⁺ (d(n)=+1) : (3 ; 3),  (3 ; −1),  (−1 ; 1),  (−1 ; −3)
+ℰ⁻ (d(n)=−1) : (1 ; 3),  (1 ; −1),  (−3 ; 1),  (−3 ; −3)</div>
+      <p><b>Preuve qu'aucune droite ne les sépare :</b> Le segment reliant (−1 ; 1) ∈ ℰ⁺ et (3 ; −1) ∈ ℰ⁺ coupe le segment reliant (1 ; 3) ∈ ℰ⁻ et (1 ; −1) ∈ ℰ⁻ exactement au point <b>(1 ; 0)</b>. Comme les enveloppes convexes des deux classes se croisent, les classes ne sont <b>pas linéairement séparables</b>. La frontière optimale ∂ℰ = {<span class="u">x</span> | f<sub>NL</sub>(<span class="u">x</span>) = 0} est donc <b>hautement non linéaire</b> (courbe lisse pour σ<sub>v</sub> modéré, linéaire par morceaux en zigzag quand σ<sub>v</sub> → 0).</p>
+    </div>
+  </div>
+</div>
+
+<div class="compare-diagrams" aria-label="Comparaison visuelle Wiener vs Bayes">
+  <figure class="decision-panel">
+    <header><strong>Wiener (Linéaire)</strong><span>gᵀx = 0</span></header>
+    <svg viewBox="0 0 360 225" role="img">
+      <defs><pattern id="gLin" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="var(--bd)" stroke-width=".7"/></pattern></defs>
+      <rect width="360" height="225" fill="url(#gLin)"/>
+      <path d="M30 195H345M30 195V12" fill="none" stroke="var(--mut)" stroke-width="1"/>
+      <line x1="65" y1="190" x2="310" y2="25" stroke="var(--gr)" stroke-width="3"/>
+      <text x="235" y="65" font-size="10.5" font-weight="750" fill="var(--gr)">gᵀx = 0</text>
+      <g fill="var(--ac)" stroke="var(--card)" stroke-width="2.5">
+        <circle cx="85" cy="50" r="6"/><circle cx="135" cy="68" r="6"/><circle cx="102" cy="104" r="6"/><circle cx="165" cy="44" r="6"/>
+      </g>
+      <g stroke="var(--bl)" stroke-width="3.2">
+        <path d="m218 145 10 10m0-10-10 10"/><path d="m266 118 10 10m0-10-10 10"/>
+        <path d="m246 176 10 10m0-10-10 10"/><path d="m298 152 10 10m0-10-10 10"/>
+      </g>
+    </svg>
+    <figcaption>Suffisant uniquement quand ℰ⁺ et ℰ⁻ sont <b>linéairement séparables</b> (ex. canal à phase minimale c = [1 ; 0,5]).</figcaption>
+  </figure>
+  <figure class="decision-panel">
+    <header><strong>Bayes (Non linéaire)</strong><span>∂ℰ : P₊ = P₋</span></header>
+    <svg viewBox="0 0 360 225" role="img">
+      <defs><pattern id="gCurv" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M30 0H0V30" fill="none" stroke="var(--bd)" stroke-width=".7"/></pattern></defs>
+      <rect width="360" height="225" fill="url(#gCurv)"/>
+      <path d="M30 195H345M30 195V12" fill="none" stroke="var(--mut)" stroke-width="1"/>
+      <path d="M48 45 L108 188 L178 36 L248 152 L315 26" fill="none" stroke="var(--ac)" stroke-width="2.2" stroke-dasharray="5 4"/>
+      <path d="M48 56 C85 135 98 182 124 148 C150 112 162 28 192 66 C222 104 236 168 265 118 C288 76 300 42 315 28" fill="none" stroke="var(--purple)" stroke-width="2.8"/>
+      <text x="195" y="185" font-size="10" font-weight="750" fill="var(--purple)">Courbe lisse (σᵥ &gt; 0) / Zigzag (σᵥ → 0)</text>
+      <g fill="var(--ac)" stroke="var(--card)" stroke-width="2.5">
+        <circle cx="132" cy="82" r="6"/><circle cx="132" cy="156" r="6"/><circle cx="292" cy="64" r="6"/><circle cx="292" cy="140" r="6"/>
+      </g>
+      <g stroke="var(--bl)" stroke-width="3.2">
+        <path d="m70 76 10 10m0-10-10 10"/><path d="m70 150 10 10m0-10-10 10"/>
+        <path d="m206 58 10 10m0-10-10 10"/><path d="m206 134 10 10m0-10-10 10"/>
+      </g>
+    </svg>
+    <figcaption>Indispensable sur l'Exemple 2 : la frontière contourne les prototypes entrelacés (lisse à bruit modéré, linéaire par morceaux à bruit nul).</figcaption>
+  </figure>
+</div>
+
+<!-- ========================================================================
+     AUTO-ÉVALUATION RAPIDE (MINI-QUIZ)
+     ======================================================================== -->
+<h2 id="quiz">8. Auto-évaluation rapide <span class="slide-tag">4 questions</span></h2>
+<section class="quiz-card" aria-label="Quiz d'auto-évaluation">
+  <div class="quiz-item" data-ans="1">
+    <p class="quiz-q">1. Pour M = 3 échantillons observés et un canal d'ordre P = 2 (c₀, c₁, c₂), quelles sont les dimensions de la matrice du canal CC ?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-i="0">3 × 3 (carrée)</button>
+      <button class="quiz-opt" data-i="1">3 × 5 (soit M × (M + P))</button>
+      <button class="quiz-opt" data-i="2">2 × 5 (soit P × (M + P))</button>
+      <button class="quiz-opt" data-i="3">3 × 6 (soit M × (M + P + 1))</button>
+    </div>
+    <div class="quiz-fb"></div>
+  </div>
+  <div class="quiz-item" data-ans="2">
+    <p class="quiz-q">2. Dans l'équation de Wiener–Hopf R<sub>x</sub> g<sub>opt</sub> = r<sub>dx</sub>, pourquoi les composantes 2 et 3 de r<sub>dx</sub> = E[d(n) x(n)] valent-elles 0 ?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-i="0">Parce que le bruit v(n) annule le signal</button>
+      <button class="quiz-opt" data-i="1">Parce que c₁ = c₂ = 0</button>
+      <button class="quiz-opt" data-i="2">Parce que x(n−1) et x(n−2) ne contiennent pas d(n) et que les symboles sont indépendants et centrés</button>
+      <button class="quiz-opt" data-i="3">Parce que la matrice R<sub>d</sub> est nulle</button>
+    </div>
+    <div class="quiz-fb"></div>
+  </div>
+  <div class="quiz-item" data-ans="0">
+    <p class="quiz-q">3. Quand le classifieur MAP (Maximum A Posteriori) est-il strictement équivalent au classifieur ML (Maximum de Vraisemblance) ?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-i="0">Lorsque les probabilités a priori des classes sont égales (P(d=+1) = P(d=−1) = ½)</button>
+      <button class="quiz-opt" data-i="1">Uniquement lorsque le bruit σ<sub>v</sub>² vaut 0</button>
+      <button class="quiz-opt" data-i="2">Uniquement lorsque les classes sont linéairement séparables</button>
+      <button class="quiz-opt" data-i="3">Jamais, MAP et ML donnent toujours des frontières différentes</button>
+    </div>
+    <div class="quiz-fb"></div>
+  </div>
+  <div class="quiz-item" data-ans="3">
+    <p class="quiz-q">4. Sur l'Exemple 2 (c = [1 ; 2]), que se passe-t-il lorsque le bruit tend vers zéro (σ<sub>v</sub> → 0) ?</p>
+    <div class="quiz-opts">
+      <button class="quiz-opt" data-i="0">Wiener et Bayes tombent tous les deux à 0 % d'erreur</button>
+      <button class="quiz-opt" data-i="1">Bayes reste bloqué à 25 % d'erreur alors que Wiener tombe à 0 %</button>
+      <button class="quiz-opt" data-i="2">La frontière bayésienne devient une droite unique</button>
+      <button class="quiz-opt" data-i="3">Bayes tombe à 0 % avec une frontière linéaire par morceaux, tandis que Wiener reste bloqué à un plancher d'erreur (≥ 25 %)</button>
+    </div>
+    <div class="quiz-fb"></div>
+  </div>
+</section>
+
+<!-- ========================================================================
+     GLOSSAIRE COMPLET
+     ======================================================================== -->
+<h2 id="gloss">9. Glossaire complet du chapitre</h2>
+<details><summary>Déconvolution &amp; Égalisation (Equalization)</summary>Opération effectuée au récepteur pour annuler l'effet de convolution (mélange temporel) introduit par le canal de transmission afin de retrouver les symboles binaires émis d(n).</details>
+<details><summary>i.i.d. et SSL (Stationnaire au Sens Large)</summary><b>i.i.d.</b> : variables aléatoires indépendantes et de même loi. <b>SSL</b> : processus aléatoire dont la moyenne est constante dans le temps et dont l'autocorrélation r(n, n−k) ne dépend que du décalage k.</details>
+<details><summary>BBGN — Bruit Blanc Gaussien N(0, σ<sub>v</sub>²)</summary>Bruit suivant une loi normale de moyenne 0 et de variance σ<sub>v</sub>², dont les échantillons à des instants différents sont non corrélés : E[v(n)v(n−k)] = 0 pour k ≠ 0, donc R<sub>v</sub> = σ<sub>v</sub>² I<sub>M</sub>.</details>
+<details><summary>Matrice du canal CC et État du canal D<sub>Π</sub>(n)</summary><b>CC</b> est une matrice de taille M × (M+P) formée par les décalages successifs des P+1 coefficients du canal. <b>D<sub>Π</sub>(n)</b> empile les M+P symboles binaires qui interviennent dans les M échantillons observés.</details>
+<details><summary>Équations de Wiener–Hopf (R<sub>x</sub> g<sub>opt</sub> = r<sub>dx</sub>)</summary>Système linéaire donnant les poids g<sub>opt</sub> du filtre RIF qui minimise l'erreur quadratique moyenne E[(d(n) − gᵀx(n))²]. Pour notre canal : g<sub>opt</sub> = (CC·CCᵀ + σ<sub>v</sub>²I)⁻¹ [c₀, 0, …, 0]ᵀ.</details>
+<details><summary>Prototypes (Représentants) x<sub>i</sub>⁺, x<sub>i</sub>⁻ et Classes ℰ⁺, ℰ⁻</summary>Valeurs sans bruit que peut prendre le vecteur observé x(n) = CC·D<sub>Π</sub>(n). Ils se répartissent en ℰ⁺ (ceux correspondant à d(n)=+1) et ℰ⁻ (d(n)=−1).</details>
+<details><summary>Critère MAP, Risque Bayésien et ML</summary>Le <b>risque bayésien</b> (coût 0–1) est la probabilité d'erreur P(d̂ ≠ d | x). Le minimiser équivaut à maximiser la probabilité a posteriori P(d | x) : c'est la règle <b>MAP</b>. Si les a priori sont égaux, MAP se réduit au <b>Maximum de Vraisemblance (ML)</b>.</details>
+<details><summary>Marginalisation et Mélange Gaussien</summary>La <b>marginalisation</b> consiste à sommer sur les variables inconnues (ici les symboles passés d(n−1), d(n−2)). Comme le bruit est gaussien, chaque classe est modélisée par une somme de gaussiennes centrées sur ses prototypes (mélange gaussien).</details>
+<details><summary>Frontière de décision ∂ℰ, Séparabilité linéaire et Linéaire par morceaux</summary><b>∂ℰ = {x | P₊(x) = P₋(x)}</b> sépare les régions de décision. Deux classes sont <b>linéairement séparables</b> s'il existe un hyperplan gᵀx = 0 les séparant sans erreur. Quand σ<sub>v</sub> → 0, ∂ℰ tend vers une frontière <b>linéaire par morceaux</b> (cellules de Voronoï).</details>
+
+<footer class="page-footer">
+  <span>Chapitre 3 · Classification et filtrage bayésien (Cours TNS-RT4, R. Amara)</span>
+  <a href="#intro">Retour en haut ↑</a>
+</footer>
+</main>
+
+<script>
+/* ==========================================================================
+   UTILITIES, CHANNEL MODELS & THEME MANAGEMENT
+   ========================================================================== */
+const EX = {
+  1: { c: [1, 0.5], CC: [[1, 0.5, 0], [0, 1, 0.5]], name: "Canal 1 · c = (1 ; 0,5)" },
+  2: { c: [1, 2.0], CC: [[1, 2.0, 0], [0, 1, 2.0]], name: "Canal 2 · c = (1 ; 2)" }
+};
+
+// Generate all 8 binary states D_Pi = [d(n), d(n-1), d(n-2)]^T
+const Ds = [];
+for (const a of [1, -1]) for (const b of [1, -1]) for (const c of [1, -1]) Ds.push([a, b, c]);
+
+const pointsFor = k => {
+  const M = EX[k].CC;
+  return Ds.map((D, idx) => ({
+    idx, D, d: D[0],
+    x: [M[0][0]*D[0] + M[0][1]*D[1] + M[0][2]*D[2],
+        M[1][0]*D[0] + M[1][1]*D[1] + M[1][2]*D[2]]
+  }));
+};
+
+const $ = id => document.getElementById(id);
+const fmt = (v, n = 2) => (+v).toFixed(n).replace(".", ",").replace("-0,", "0,");
+const fmtSign = (v, n = 2) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(n).replace(".", ",");
+const compact = v => (+v).toFixed(2).replace(/\.?0+$/, "").replace(".", ",");
+
+// High-DPI responsive canvas helper
+function setupCanvas(canvas, cssHeight) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = canvas.parentElement.clientWidth || 600;
+  const h = cssHeight || w;
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  canvas.style.height = h + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { ctx, w, h };
+}
+
+// Theme management
+const root = document.documentElement;
+const themeBtn = $("theme");
+const colorQuery = matchMedia("(prefers-color-scheme: dark)");
+function isDark() { return root.dataset.theme === "dark" || (!root.dataset.theme && colorQuery.matches); }
+function updateThemeBtn() {
+  const dark = isDark();
+  themeBtn.setAttribute("aria-label", dark ? "Activer le thème clair" : "Activer le thème sombre");
+  themeBtn.querySelector("path").setAttribute("d", dark
+    ? "M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z"
+    : "M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z");
+}
+try {
+  const saved = localStorage.getItem("bayes-theme");
+  if (saved === "dark" || saved === "light") root.dataset.theme = saved;
+} catch (e) {}
+updateThemeBtn();
+
+function palette() {
+  return isDark() ? {
+    canvas: "#121921", bg: "#171e27", neutral: [29, 38, 49], orange: [168, 98, 68], blue: [76, 118, 165],
+    grid: "rgba(154,166,179,.14)", axis: "rgba(207,214,223,.38)", text: "#9aa6b3", heading: "#f4f7fa",
+    halo: "rgba(18,25,33,.90)", orangeMark: "#e1845e", blueMark: "#79a7dc", green: "#67b69a", purple: "#a59ad2",
+    orangeSample: "rgba(225,132,94,.55)", blueSample: "rgba(121,167,220,.50)"
+  } : {
+    canvas: "#f8fafc", bg: "#ffffff", neutral: [248, 250, 252], orange: [218, 133, 93], blue: [112, 153, 200],
+    grid: "rgba(102,112,133,.12)", axis: "rgba(52,64,84,.34)", text: "#667085", heading: "#101828",
+    halo: "rgba(255,255,255,.92)", orangeMark: "#c6532c", blueMark: "#2b5f9e", green: "#27775e", purple: "#62569a",
+    orangeSample: "rgba(198,83,44,.48)", blueSample: "rgba(43,95,158,.44)"
+  };
+}
+
+// Reading progress & active nav section
+function updateProgress() {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  $("progress").style.width = (max > 0 ? Math.min(100, scrollY / max * 100) : 0) + "%";
+}
+addEventListener("scroll", updateProgress, { passive: true });
+addEventListener("resize", updateProgress, { passive: true });
+updateProgress();
+
+if ("IntersectionObserver" in window) {
+  const links = [...document.querySelectorAll(".nav-links a")];
+  const byId = new Map(links.map(l => [l.getAttribute("href").slice(1), l]));
+  const obs = new IntersectionObserver(entries => {
+    const vis = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (!vis) return;
+    links.forEach(l => l.removeAttribute("aria-current"));
+    const act = byId.get(vis.target.id);
+    if (act) act.setAttribute("aria-current", "location");
+  }, { rootMargin: "-15% 0px -72% 0px", threshold: 0 });
+  document.querySelectorAll("main h2[id]").forEach(h => obs.observe(h));
+}
+
+// Core math functions (numerically stable log-sum-exp for MAP)
+function logLikelihood(x, P, s, start) {
+  const inv = 1 / (2 * s * s);
+  let max = -Infinity;
+  const vals = [];
+  for (let i = start; i < start + 4; i++) {
+    const dx = x[0] - P[i].x[0], dy = x[1] - P[i].x[1];
+    const v = -(dx * dx + dy * dy) * inv;
+    vals.push(v);
+    if (v > max) max = v;
+  }
+  let sum = 0;
+  for (const v of vals) sum += Math.exp(v - max);
+  return max + Math.log(sum);
+}
+
+function posterior(x, P, s, prior) {
+  const plus = logLikelihood(x, P, s, 0) + Math.log(prior);
+  const minus = logLikelihood(x, P, s, 4) + Math.log(1 - prior);
+  const delta = minus - plus;
+  if (delta > 40) return 0;
+  if (delta < -40) return 1;
+  return 1 / (1 + Math.exp(delta));
+}
+
+function wienerDetails(k, s) {
+  const C = EX[k].CC;
+  const cc00 = C[0][0]**2 + C[0][1]**2 + C[0][2]**2;
+  const cc01 = C[0][0]*C[1][0] + C[0][1]*C[1][1] + C[0][2]*C[1][2];
+  const cc11 = C[1][0]**2 + C[1][1]**2 + C[1][2]**2;
+  const a = cc00 + s * s, b = cc01, d = cc11 + s * s;
+  const det = a * d - b * b;
+  const inv = [[d / det, -b / det], [-b / det, a / det]];
+  const r = [C[0][0], C[1][0]];
+  const g = [inv[0][0]*r[0] + inv[0][1]*r[1], inv[1][0]*r[0] + inv[1][1]*r[1]];
+  const jmin = 1 - (r[0]*g[0] + r[1]*g[1]);
+  return { CCt: [[cc00, cc01], [cc01, cc11]], Rx: [[a, b], [b, d]], inv, r, g, jmin, det };
+}
+
+function gaussian() {
+  let u = 0, v = 0;
+  while (!u) u = Math.random();
+  v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+/* ==========================================================================
+   GRAPH #1 : SIMULATEUR D'IES / CONVOLUTION TEMPORELLE
+   ========================================================================== */
+let isiBitsData = [1, -1, 1, 1, -1, -1, 1, -1];
+let isiNoiseRaw = Array.from({ length: 8 }, () => gaussian());
+
+function renderIsiBits() {
+  const focus = +$("isiFocus").value;
+  $("isiBits").innerHTML = isiBitsData.map((b, i) => `
+    <button type="button" class="bit-btn ${b > 0 ? "plus" : "minus"} ${i === focus ? "selected" : ""}" data-bit="${i}" title="Cliquer pour inverser d(${i})">
+      <small>d(${i})</small>
+      <strong>${b > 0 ? "+1" : "−1"}</strong>
+    </button>
+  `).join("");
+  $("isiBits").querySelectorAll(".bit-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const idx = +btn.dataset.bit;
+      isiBitsData[idx] *= -1;
+      renderIsiBits();
+      drawIsi();
+    });
+  });
+}
+
+function drawIsi() {
+  const k = +$("isiChan").value;
+  const [c0, c1] = EX[k].c;
+  const s = +$("isiSigma").value;
+  const focus = +$("isiFocus").value;
+  $("isiSigmaVal").textContent = fmt(s);
+  const col = palette();
+  const { ctx, w, h } = setupCanvas($("isiCv"), 300);
+
+  const clean = isiBitsData.map((d, i) => c0 * d + (i > 0 ? c1 * isiBitsData[i - 1] : 0));
+  const noisy = clean.map((v, i) => v + s * isiNoiseRaw[i]);
+
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, w, h);
+
+  const padL = 62, padR = 22, trackH = (h - 28) / 3;
+  const maxAmp = k === 1 ? 2.4 : 3.8;
+  const xPos = i => padL + (i + 0.5) * ((w - padL - padR) / 8);
+
+  const tracks = [
+    { label: "d(n)", sub: "émis", data: isiBitsData, scale: 1.5, colorPos: col.orangeMark, colorNeg: col.blueMark },
+    { label: "(c∗d)(n)", sub: "sans bruit", data: clean, scale: maxAmp, colorPos: col.purple, colorNeg: col.purple },
+    { label: "x(n)", sub: "reçu (+bruit)", data: noisy, scale: maxAmp, colorPos: col.green, colorNeg: col.green }
+  ];
+
+  // Highlight selected column n and n-1
+  const xf = xPos(focus), xPrev = xPos(focus - 1);
+  ctx.fillStyle = isDark() ? "rgba(165,154,210,.10)" : "rgba(98,86,154,.08)";
+  ctx.fillRect(xf - 22, 8, 44, h - 22);
+  ctx.fillStyle = isDark() ? "rgba(121,167,220,.07)" : "rgba(43,95,158,.06)";
+  ctx.fillRect(xPrev - 18, 8, 36, h - 22);
+
+  tracks.forEach((tr, ti) => {
+    const cy = 12 + ti * trackH + trackH / 2;
+    ctx.strokeStyle = col.axis;
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, cy); ctx.lineTo(w - padR, cy); ctx.stroke();
+
+    ctx.fillStyle = col.heading;
+    ctx.font = "700 11.5px Inter, system-ui, sans-serif";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText(tr.label, padL - 10, cy - 6);
+    ctx.fillStyle = col.text;
+    ctx.font = "500 9.5px Inter, system-ui, sans-serif";
+    ctx.fillText(tr.sub, padL - 10, cy + 8);
+
+    tr.data.forEach((val, i) => {
+      const px = xPos(i);
+      const clamped = Math.max(-tr.scale, Math.min(tr.scale, val));
+      const py = cy - (clamped / tr.scale) * (trackH * 0.36);
+      const c = val >= 0 ? tr.colorPos : tr.colorNeg;
+      ctx.strokeStyle = c;
+      ctx.lineWidth = i === focus ? 3 : 2;
+      ctx.beginPath(); ctx.moveTo(px, cy); ctx.lineTo(px, py); ctx.stroke();
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.arc(px, py, i === focus ? 5 : 3.8, 0, Math.PI * 2); ctx.fill();
+
+      if (i === focus) {
+        ctx.fillStyle = col.heading;
+        ctx.font = "700 10.5px SFMono-Regular, Consolas, monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(fmtSign(val, 2), px, py + (val >= 0 ? -12 : 13));
+      }
+    });
+  });
+
+  // Bottom index labels
+  ctx.fillStyle = col.text;
+  ctx.font = "600 10.5px SFMono-Regular, Consolas, monospace";
+  ctx.textAlign = "center";
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i === focus ? col.purple : col.text;
+    ctx.fillText(i === focus ? `n=${i}` : `${i}`, xPos(i), h - 8);
+  }
+
+  // Formula breakdown
+  const dn = isiBitsData[focus], dprev = isiBitsData[focus - 1], vn = s * isiNoiseRaw[focus];
+  const signErr = (noisy[focus] >= 0 ? 1 : -1) !== dn;
+  $("isiFormula").innerHTML =
+    `<b>Instant n = ${focus} :</b>  x(${focus}) = c₀·d(${focus}) + c₁·d(${focus - 1}) + v(${focus})<br>` +
+    `= ${compact(c0)}·(${dn > 0 ? "+1" : "−1"}) + ${compact(c1)}·(${dprev > 0 ? "+1" : "−1"}) ${fmtSign(vn, 2)} = ` +
+    `<b>${fmtSign(clean[focus], 2)}</b> (sans bruit) ${fmtSign(vn, 2)} (bruit) = <b class="${signErr ? "o" : "g"}">${fmtSign(noisy[focus], 2)}</b>` +
+    (signErr ? `  ⚠ <span class="o">Le signe reçu est inversé par rapport à d(${focus}) = ${dn > 0 ? "+1" : "−1"} !</span>` : `  ✓ <span class="g">Même signe que d(${focus}) = ${dn > 0 ? "+1" : "−1"}</span>`);
+}
+
+$("isiChan").addEventListener("change", drawIsi);
+$("isiSigma").addEventListener("input", drawIsi);
+$("isiFocus").addEventListener("change", () => { renderIsiBits(); drawIsi(); });
+$("isiNoiseBtn").addEventListener("click", () => { isiNoiseRaw = Array.from({ length: 8 }, () => gaussian()); drawIsi(); });
+
+/* ==========================================================================
+   GRAPH #2 : SOLVEUR NUMÉRIQUE WIENER-HOPF (M=2, P=1)
+   ========================================================================== */
+function drawWienerSolver() {
+  const k = +$("wChan").value;
+  const s = +$("wSigma").value;
+  $("wSigmaVal").textContent = fmt(s);
+  const res = wienerDetails(k, s);
+
+  const mat2 = (M, name, cls = "") => `
+    <div class="matrix-unit ${cls}">
+      <div class="matrix matrix--2x2">
+        <span>${fmt(M[0][0], 2)}</span><span>${fmt(M[0][1], 2)}</span>
+        <span>${fmt(M[1][0], 2)}</span><span>${fmt(M[1][1], 2)}</span>
+      </div>
+      <span class="matrix-name">${name}</span>
+    </div>`;
+  const vec2 = (V, name) => `
+    <div class="matrix-unit">
+      <div class="matrix matrix--2x1"><span>${fmt(V[0], 3)}</span><span>${fmt(V[1], 3)}</span></div>
+      <span class="matrix-name">${name}</span>
+    </div>`;
+
+  $("wMatrices").innerHTML =
+    mat2(res.CCt, "CC·CCᵀ") + `<span class="equation-symbol">+</span>` +
+    mat2([[s*s, 0], [0, s*s]], "σᵥ²·I₂") + `<span class="equation-symbol">=</span>` +
+    mat2(res.Rx, "Rₓ") + `<span class="equation-symbol">⇒</span>` +
+    mat2(res.inv, "Rₓ⁻¹") + `<span class="equation-symbol">×</span>` +
+    vec2(res.r, "r_dx") + `<span class="equation-symbol">=</span>` +
+    vec2(res.g, "g_opt");
+
+  $("wStats").innerHTML = `
+    <div class="stat-mini"><small>g₀ (poids de x(n))</small><strong class="g">${fmt(res.g[0], 3)}</strong></div>
+    <div class="stat-mini"><small>g₁ (poids de x(n−1))</small><strong class="g">${fmt(res.g[1], 3)}</strong></div>
+    <div class="stat-mini"><small>MMSE J_min = 1 − rᵀg</small><strong class="p">${fmt(res.jmin, 3)}</strong></div>
+  `;
+
+  $("wExplain").innerHTML = k === 1
+    ? `<b>Interprétation (Canal 1) :</b> g₀ = ${fmt(res.g[0], 3)} est positif et g₁ = ${fmt(res.g[1], 3)} est négatif : le filtre <b>soustrait</b> une fraction de x(n−1) pour annuler l'écho positif c₁ = 0,5 ! L'erreur quadratique minimale reste faible (J_min = ${fmt(res.jmin, 3)}).`
+    : `<b>Interprétation (Canal 2) :</b> Malgré l'inversion matricielle optimale, J_min = <b>${fmt(res.jmin, 3)}</b> reste énorme (même si σᵥ → 0, J_min ≈ 0,68 !) car l'écho c₁ = 2 domine c₀ = 1 : un filtre causal linéaire à 2 coefficients ne peut pas inverser ce canal.`;
+
+  // Mini plot of normal vector g_opt and separating line g^T x = 0
+  const col = palette();
+  const { ctx, w, h } = setupCanvas($("wCv"), 270);
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, w, h);
+
+  const cx = w / 2, cy = h / 2, scale = Math.min(w, h) * 0.34;
+  // Half-planes shading
+  const angle = Math.atan2(-res.g[1], res.g[0]); // screen y inverted
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  ctx.fillStyle = isDark() ? "rgba(225,132,94,.11)" : "rgba(198,83,44,.08)";
+  ctx.fillRect(0, -w, w, w * 2);
+  ctx.fillStyle = isDark() ? "rgba(121,167,220,.11)" : "rgba(43,95,158,.08)";
+  ctx.fillRect(-w, -w, w, w * 2);
+  ctx.restore();
+
+  // Axes
+  ctx.strokeStyle = col.axis;
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(14, cy); ctx.lineTo(w - 14, cy); ctx.moveTo(cx, 14); ctx.lineTo(cx, h - 14); ctx.stroke();
+
+  // Separating line g0 x + g1 y = 0
+  const dir = [-res.g[1], res.g[0]];
+  const len = Math.hypot(dir[0], dir[1]) || 1;
+  const dx = (dir[0] / len) * (w * 0.48), dy = -(dir[1] / len) * (h * 0.48);
+  ctx.strokeStyle = col.green;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.moveTo(cx - dx, cy - dy); ctx.lineTo(cx + dx, cy + dy); ctx.stroke();
+
+  // Normal vector g_opt
+  const gNorm = Math.hypot(res.g[0], res.g[1]) || 1;
+  const vx = (res.g[0] / gNorm) * scale * 0.85, vy = -(res.g[1] / gNorm) * scale * 0.85;
+  ctx.strokeStyle = col.purple;
+  ctx.fillStyle = col.purple;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + vx, cy + vy); ctx.stroke();
+  const aHead = Math.atan2(vy, vx);
+  ctx.beginPath();
+  ctx.moveTo(cx + vx, cy + vy);
+  ctx.lineTo(cx + vx - 9 * Math.cos(aHead - 0.4), cy + vy - 9 * Math.sin(aHead - 0.4));
+  ctx.lineTo(cx + vx - 9 * Math.cos(aHead + 0.4), cy + vy - 9 * Math.sin(aHead + 0.4));
+  ctx.closePath(); ctx.fill();
+
+  ctx.font = "700 11px Inter, system-ui, sans-serif";
+  ctx.fillStyle = col.purple;
+  ctx.textAlign = "left";
+  ctx.fillText("g_opt", cx + vx + 8, cy + vy + 4);
+  ctx.fillStyle = col.orangeMark;
+  ctx.fillText("gᵀx > 0 (+1)", 14, 22);
+  ctx.fillStyle = col.blueMark;
+  ctx.textAlign = "right";
+  ctx.fillText("gᵀx < 0 (−1)", w - 14, h - 12);
+}
+
+$("wChan").addEventListener("change", drawWienerSolver);
+$("wSigma").addEventListener("input", drawWienerSolver);
+
+/* ==========================================================================
+   GRAPH #3 : EXPLORATEUR GÉOMÉTRIQUE DES 8 ÉTATS DU CANAL
+   ========================================================================== */
+let expSelected = 0;
+const expNoiseBank = Array.from({ length: 8 }, () =>
+  Array.from({ length: 28 }, () => [gaussian(), gaussian()])
+);
+
+function renderExpTable() {
+  const k = +$("expChan").value;
+  const pts = pointsFor(k);
+  let html = "<thead><tr><th>#</th><th>d(n)</th><th>d(n−1)</th><th>d(n−2)</th><th>x₂(n) = (x(n) ; x(n−1))</th><th>Classe</th></tr></thead><tbody>";
+  pts.forEach((p, idx) => {
+    html += `<tr data-idx="${idx}" class="${p.d > 0 ? "class-plus" : "class-minus"} ${idx === expSelected ? "active-row" : ""}">
+      <td>${idx + 1}</td>
+      <td>${p.D[0] > 0 ? "+1" : "−1"}</td>
+      <td>${p.D[1] > 0 ? "+1" : "−1"}</td>
+      <td>${p.D[2] > 0 ? "+1" : "−1"}</td>
+      <td>(${compact(p.x[0])} ; ${compact(p.x[1])})</td>
+      <td>${p.d > 0 ? "ℰ⁺" : "ℰ⁻"}</td>
+    </tr>`;
+  });
+  $("expTab").innerHTML = html + "</tbody>";
+  $("expTab").querySelectorAll("tbody tr").forEach(tr => {
+    const selectRow = () => { expSelected = +tr.dataset.idx; updateExpSelection(); };
+    tr.addEventListener("click", selectRow);
+    tr.addEventListener("mouseenter", selectRow);
+  });
+}
+
+function updateExpSelection() {
+  const k = +$("expChan").value;
+  const [c0, c1] = EX[k].c;
+  const pts = pointsFor(k);
+  const p = pts[expSelected];
+  $("expTab").querySelectorAll("tbody tr").forEach((tr, i) => tr.classList.toggle("active-row", i === expSelected));
+
+  const sD = v => v > 0 ? "+1" : "−1";
+  $("expDetail").innerHTML =
+    `<b>État #${expSelected + 1} :</b> D<sub>Π</sub> = [${sD(p.D[0])}, ${sD(p.D[1])}, ${sD(p.D[2])}]ᵀ  →  Classe <b class="${p.d > 0 ? "o" : "b"}">${p.d > 0 ? "ℰ⁺ (d(n)=+1)" : "ℰ⁻ (d(n)=−1)"}</b><br>` +
+    `• x(n)   = ${compact(c0)}·(${sD(p.D[0])}) + ${compact(c1)}·(${sD(p.D[1])}) = <b>${compact(p.x[0])}</b><br>` +
+    `• x(n−1) = ${compact(c0)}·(${sD(p.D[1])}) + ${compact(c1)}·(${sD(p.D[2])}) = <b>${compact(p.x[1])}</b>`;
+  drawExpCanvas();
+}
+
+function drawExpCanvas() {
+  const k = +$("expChan").value;
+  const showCloud = $("expCloud").checked;
+  const s = +$("expSigma").value;
+  $("expSigmaWrap").style.display = showCloud ? "inline-flex" : "none";
+  $("expSigmaVal").textContent = fmt(s);
+
+  const pts = pointsFor(k);
+  const col = palette();
+  const { ctx, w, h } = setupCanvas($("expCv"), 360);
+  const pad = 42, rng = k === 1 ? 2.4 : 4.2;
+  const toX = v => pad + ((v / rng + 1) * 0.5) * (w - pad * 2);
+  const toY = v => pad + ((1 - v / rng) * 0.5) * (h - pad * 2);
+
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, w, h);
+
+  // Grid
+  const ticks = k === 1 ? [-2, -1, 0, 1, 2] : [-4, -2, 0, 2, 4];
+  ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+  ticks.forEach(t => {
+    const px = toX(t), py = toY(t);
+    ctx.strokeStyle = t === 0 ? col.axis : col.grid;
+    ctx.lineWidth = t === 0 ? 1.4 : 1;
+    ctx.beginPath(); ctx.moveTo(px, pad); ctx.lineTo(px, h - pad); ctx.moveTo(pad, py); ctx.lineTo(w - pad, py); ctx.stroke();
+    ctx.fillStyle = col.text;
+    ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(String(t).replace("-", "−"), px, h - pad + 6);
+    if (t !== 0) {
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(t).replace("-", "−"), pad - 8, py);
+    }
+  });
+
+  // Noise clouds if enabled
+  if (showCloud) {
+    pts.forEach((p, idx) => {
+      ctx.fillStyle = p.d > 0 ? col.orangeSample : col.blueSample;
+      expNoiseBank[idx].forEach(([z1, z2]) => {
+        const px = toX(p.x[0] + s * z1), py = toY(p.x[1] + s * z2);
+        if (px > pad && px < w - pad && py > pad && py < h - pad) {
+          ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI * 2); ctx.fill();
+        }
+      });
+    });
+  }
+
+  // Prototypes
+  pts.forEach((p, idx) => {
+    const px = toX(p.x[0]), py = toY(p.x[1]);
+    const sel = idx === expSelected;
+    if (sel) {
+      ctx.beginPath(); ctx.arc(px, py, 16, 0, Math.PI * 2);
+      ctx.fillStyle = isDark() ? "rgba(165,154,210,.26)" : "rgba(98,86,154,.18)";
+      ctx.fill();
+      ctx.strokeStyle = col.purple; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (p.d > 0) {
+      ctx.beginPath(); ctx.arc(px, py, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = col.halo; ctx.fill();
+      ctx.strokeStyle = col.orangeMark; ctx.lineWidth = 3; ctx.stroke();
+    } else {
+      ctx.strokeStyle = col.halo; ctx.lineWidth = 6.5;
+      ctx.beginPath(); ctx.moveTo(px - 6, py - 6); ctx.lineTo(px + 6, py + 6); ctx.moveTo(px + 6, py - 6); ctx.lineTo(px - 6, py + 6); ctx.stroke();
+      ctx.strokeStyle = col.blueMark; ctx.lineWidth = 3; ctx.stroke();
+    }
+    ctx.fillStyle = col.heading;
+    ctx.font = "700 10px SFMono-Regular, Consolas, monospace";
+    ctx.textAlign = "left"; ctx.textBaseline = "bottom";
+    ctx.fillText(`#${idx + 1}`, px + 9, py - 5);
+  });
+
+  ctx.fillStyle = col.heading;
+  ctx.font = "700 11.5px Inter, system-ui, sans-serif";
+  ctx.textAlign = "right"; ctx.fillText("x(n)", w - pad, h - 10);
+  ctx.textAlign = "left"; ctx.fillText("x(n−1)", 8, pad - 12);
+}
+
+$("expChan").addEventListener("change", () => { renderExpTable(); updateExpSelection(); });
+$("expCloud").addEventListener("change", drawExpCanvas);
+$("expSigma").addEventListener("input", drawExpCanvas);
+$("expCv").addEventListener("click", e => {
+  const rect = $("expCv").getBoundingClientRect();
+  const k = +$("expChan").value, pts = pointsFor(k), pad = 42, rng = k === 1 ? 2.4 : 4.2;
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const toX = v => pad + ((v / rng + 1) * 0.5) * (rect.width - pad * 2);
+  const toY = v => pad + ((1 - v / rng) * 0.5) * (rect.height - pad * 2);
+  let best = 0, bestD = Infinity;
+  pts.forEach((p, idx) => {
+    const d = Math.hypot(toX(p.x[0]) - mx, toY(p.x[1]) - my);
+    if (d < bestD) { bestD = d; best = idx; }
+  });
+  expSelected = best;
+  updateExpSelection();
+});
+
+/* ==========================================================================
+   GRAPH #4 : VISUALISEUR DE MARGINALISATION & CLOCHES GAUSSIENNES
+   ========================================================================== */
+function drawGaussianMixture() {
+  const k = +$("gmChan").value;
+  const s = +$("gmSigma").value;
+  const tx = +$("gmX1").value;
+  const ty = +$("gmX2").value;
+  $("gmSigmaVal").textContent = fmt(s);
+  $("gmX1Val").textContent = fmt(tx);
+  $("gmX2Val").textContent = fmt(ty);
+
+  const pts = pointsFor(k);
+  const col = palette();
+  const { ctx, w, h } = setupCanvas($("gmCv"), 275);
+  const padL = 44, padR = 20, padT = 24, padB = 34;
+  const xMin = k === 1 ? -2.8 : -4.4, xMax = k === 1 ? 2.8 : 4.4;
+  const toX = x => padL + ((x - xMin) / (xMax - xMin)) * (w - padL - padR);
+  const inv2s2 = 1 / (2 * s * s);
+
+  // Sample curves along 1D slice (x, ty)
+  const N = 220;
+  const xs = [], sumP = [], sumM = [], indiv = Array.from({ length: 8 }, () => []);
+  let yMax = 0.05;
+  for (let j = 0; j <= N; j++) {
+    const x = xMin + (j / N) * (xMax - xMin);
+    xs.push(x);
+    let sp = 0, sm = 0;
+    pts.forEach((p, idx) => {
+      const d2 = (x - p.x[0])**2 + (ty - p.x[1])**2;
+      const val = Math.exp(-d2 * inv2s2);
+      indiv[idx].push(val);
+      if (p.d > 0) sp += val; else sm += val;
+    });
+    sumP.push(sp); sumM.push(sm);
+    if (sp > yMax) yMax = sp;
+    if (sm > yMax) yMax = sm;
+  }
+  const toY = y => h - padB - (y / (yMax * 1.12)) * (h - padT - padB);
+
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, w, h);
+
+  // Baseline & vertical ticks
+  ctx.strokeStyle = col.axis; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(padL, h - padB); ctx.lineTo(w - padR, h - padB); ctx.stroke();
+
+  const ticks = k === 1 ? [-2, -1, 0, 1, 2] : [-4, -2, 0, 2, 4];
+  ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "top";
+  ticks.forEach(t => {
+    const px = toX(t);
+    ctx.strokeStyle = t === 0 ? col.axis : col.grid;
+    ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+    ctx.fillStyle = col.text;
+    ctx.fillText(String(t).replace("-", "−"), px, h - padB + 6);
+  });
+
+  // Individual dashed bell curves
+  ctx.setLineDash([4, 4]);
+  ctx.lineWidth = 1.3;
+  pts.forEach((p, idx) => {
+    ctx.strokeStyle = p.d > 0 ? col.orangeSample : col.blueSample;
+    ctx.beginPath();
+    xs.forEach((x, j) => j === 0 ? ctx.moveTo(toX(x), toY(indiv[idx][j])) : ctx.lineTo(toX(x), toY(indiv[idx][j])));
+    ctx.stroke();
+  });
+  ctx.setLineDash([]);
+
+  // Summed mixtures S+ and S-
+  const drawCurve = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    xs.forEach((x, j) => j === 0 ? ctx.moveTo(toX(x), toY(arr[j])) : ctx.lineTo(toX(x), toY(arr[j])));
+    ctx.stroke();
+  };
+  drawCurve(sumP, col.orangeMark);
+  drawCurve(sumM, col.blueMark);
+
+  // Cursor at test point tx
+  const cx = toX(Math.max(xMin, Math.min(xMax, tx)));
+  ctx.strokeStyle = col.purple; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(cx, padT); ctx.lineTo(cx, h - padB); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Legend top
+  ctx.font = "700 11px Inter, system-ui, sans-serif";
+  ctx.textAlign = "left"; ctx.textBaseline = "top";
+  ctx.fillStyle = col.orangeMark; ctx.fillText("— S₊(x) = ∑ exp(…)", padL + 4, 6);
+  ctx.fillStyle = col.blueMark; ctx.fillText("— S₋(x) = ∑ exp(…)", padL + 150, 6);
+  ctx.fillStyle = col.purple; ctx.textAlign = "right"; ctx.fillText(`Coupe x(n−1) = ${fmt(ty)}`, w - padR, 6);
+
+  // Numerical vote table
+  let sPlus = 0, sMinus = 0;
+  let rows = "<thead><tr><th>Prototype</th><th>Classe</th><th>Distance² ‖x − xᵢ‖²</th><th>Vote exp(−‖x−xᵢ‖² / 2σᵥ²)</th></tr></thead><tbody>";
+  pts.forEach((p, idx) => {
+    const d2 = (tx - p.x[0])**2 + (ty - p.x[1])**2;
+    const vote = Math.exp(-d2 * inv2s2);
+    if (p.d > 0) sPlus += vote; else sMinus += vote;
+    rows += `<tr class="${p.d > 0 ? "class-plus" : "class-minus"}">
+      <td>x<sub>${idx + 1}</sub> = (${compact(p.x[0])} ; ${compact(p.x[1])})</td>
+      <td>${p.d > 0 ? "ℰ⁺" : "ℰ⁻"}</td>
+      <td>${fmt(d2, 2)}</td>
+      <td>${vote < 0.0001 ? vote.toExponential(1) : fmt(vote, 4)}</td>
+    </tr>`;
+  });
+  $("gmTab").innerHTML = rows + "</tbody>";
+
+  const C = sPlus + sMinus;
+  const pPlus = C > 0 ? sPlus / C : posterior([tx, ty], pts, s, 0.5);
+  const pMinus = 1 - pPlus;
+  $("gmSummary").innerHTML =
+    `<b>Point test x = (${fmt(tx)} ; ${fmt(ty)}) :</b>  S₊ = <b class="o">${sPlus < 0.001 ? sPlus.toExponential(2) : fmt(sPlus, 4)}</b>  |  S₋ = <b class="b">${sMinus < 0.001 ? sMinus.toExponential(2) : fmt(sMinus, 4)}</b><br>` +
+    `Après normalisation par C = S₊ + S₋ :  <b>P₊ = <span class="o">${fmt(pPlus * 100, 1)} %</span></b>  vs  <b>P₋ = <span class="b">${fmt(pMinus * 100, 1)} %</span></b>  ⇒  Décision MAP : <b class="${pPlus >= 0.5 ? "o" : "b"}">${pPlus >= 0.5 ? "+1 (ℰ⁺)" : "−1 (ℰ⁻)"}</b>`;
+}
+
+for (const id of ["gmChan", "gmSigma", "gmX1", "gmX2"]) $(id).addEventListener("input", drawGaussianMixture);
+
+/* ==========================================================================
+   GRAPH #5 : LABORATOIRE 2D COMPLET (CARTE DE DÉCISION BAYES VS WIENER)
+   ========================================================================== */
+const cv = $("cv"), ctx = cv.getContext("2d");
+const hoverCv = $("hoverCv"), hoverCtx = hoverCv.getContext("2d");
+const W = cv.width, PAD = 56, PLOT = W - PAD * 2;
+let range = 2.6, lastHover = null, samples = [];
+
+const X = v => PAD + (v / range + 1) * PLOT / 2;
+const Y = v => PAD + (1 - v / range) * PLOT / 2;
+const invX = px => ((px - PAD) / PLOT * 2 - 1) * range;
+const invY = py => (1 - (py - PAD) / PLOT * 2) * range;
+
+function newSamples() {
+  samples = Array.from({ length: 320 }, () => ({
+    classRoll: Math.random(), protoRoll: Math.random(), z1: gaussian(), z2: gaussian()
+  }));
+}
+newSamples();
+
+function heatColor(prob, col) {
+  const target = prob >= 0.5 ? col.orange : col.blue;
+  const strength = 0.05 + 0.62 * Math.pow(Math.abs(prob - 0.5) * 2, 0.72);
+  return `rgb(${col.neutral.map((v, i) => Math.round(v + (target[i] - v) * strength)).join(",")})`;
+}
+
+function buildField(P, s, prior, N) {
+  const cell = PLOT / N;
+  const field = Array.from({ length: N + 1 }, () => Array(N + 1));
+  for (let r = 0; r <= N; r++) {
+    for (let c = 0; c <= N; c++) {
+      field[r][c] = posterior([invX(PAD + c * cell), invY(PAD + r * cell)], P, s, prior);
+    }
+  }
+  return { field, cell, N };
+}
+
+function contourSegments(data) {
+  const { field, cell, N } = data, segs = [];
+  const edgePt = (col, row, edge) => {
+    const x = PAD + col * cell, y = PAD + row * cell;
+    const a = field[row][col], b = field[row][col + 1], c = field[row + 1][col + 1], d = field[row + 1][col];
+    const interp = (v1, v2) => Math.max(0, Math.min(1, (0.5 - v1) / (v2 - v1 || 1e-9)));
+    if (edge === 0) return [x + cell * interp(a, b), y];
+    if (edge === 1) return [x + cell, y + cell * interp(b, c)];
+    if (edge === 2) return [x + cell * (1 - interp(c, d)), y + cell];
+    return [x, y + cell * (1 - interp(d, a))];
+  };
+  const map = { 1:[3,0], 2:[0,1], 3:[3,1], 4:[1,2], 6:[0,2], 7:[3,2], 8:[2,3], 9:[0,2], 11:[1,2], 12:[1,3], 13:[0,1], 14:[3,0] };
+  for (let r = 0; r < N; r++) {
+    for (let c = 0; c < N; c++) {
+      const a = field[r][c] > 0.5, b = field[r][c + 1] > 0.5, cc = field[r + 1][c + 1] > 0.5, d = field[r + 1][c] > 0.5;
+      const code = (a?1:0) + (b?2:0) + (cc?4:0) + (d?8:0);
+      if (code === 0 || code === 15) continue;
+      let pairs;
+      if (code === 5 || code === 10) {
+        const ctr = (field[r][c] + field[r][c + 1] + field[r + 1][c + 1] + field[r + 1][c]) / 4 > 0.5;
+        pairs = code === 5 ? (ctr ? [0,1,2,3] : [3,0,1,2]) : (ctr ? [3,0,1,2] : [0,1,2,3]);
+      } else pairs = map[code];
+      for (let i = 0; i < pairs.length; i += 2) segs.push([edgePt(c, r, pairs[i]), edgePt(c, r, pairs[i + 1])]);
+    }
+  }
+  return segs;
+}
+
+function drawLab() {
+  const k = +$("sel").value, s = +$("sg").value, prior = +$("pr").value;
+  range = k === 1 ? 2.6 : 4.6;
+  $("sgv").textContent = fmt(s);
+  $("prv").textContent = fmt(prior);
+
+  const P = pointsFor(k), wRes = wienerDetails(k, s), g = wRes.g, col = palette();
+  const data = buildField(P, s, prior, 86);
+
+  ctx.clearRect(0, 0, W, W);
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, W, W);
+
+  // Heatmap
+  ctx.save(); ctx.beginPath(); ctx.rect(PAD, PAD, PLOT, PLOT); ctx.clip();
+  for (let r = 0; r < data.N; r++) {
+    for (let c = 0; c < data.N; c++) {
+      const prob = (data.field[r][c] + data.field[r][c + 1] + data.field[r + 1][c] + data.field[r + 1][c + 1]) / 4;
+      ctx.fillStyle = heatColor(prob, col);
+      ctx.fillRect(PAD + c * data.cell, PAD + r * data.cell, data.cell + 1, data.cell + 1);
+    }
+  }
+  ctx.restore();
+
+  // Grid & axes
+  const ticks = range < 3 ? [-2, -1, 0, 1, 2] : [-4, -2, 0, 2, 4];
+  ctx.save();
+  ctx.font = "600 12px Inter, system-ui, sans-serif";
+  ticks.forEach(t => {
+    const px = X(t), py = Y(t);
+    ctx.strokeStyle = t === 0 ? col.axis : col.grid;
+    ctx.lineWidth = t === 0 ? 1.5 : 1;
+    ctx.beginPath(); ctx.moveTo(px, PAD); ctx.lineTo(px, W - PAD); ctx.moveTo(PAD, py); ctx.lineTo(W - PAD, py); ctx.stroke();
+    ctx.fillStyle = col.text; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(String(t).replace("-", "−"), px, W - PAD + 11);
+    if (t !== 0) {
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(String(t).replace("-", "−"), PAD - 11, py);
+    }
+  });
+  ctx.strokeStyle = col.axis; ctx.lineWidth = 1; ctx.strokeRect(PAD + .5, PAD + .5, PLOT - 1, PLOT - 1);
+  ctx.fillStyle = col.heading; ctx.font = "750 13px Inter, system-ui, sans-serif";
+  ctx.textAlign = "right"; ctx.fillText("x(n)", W - PAD, W - PAD + 32);
+  ctx.save(); ctx.translate(18, PAD); ctx.rotate(-Math.PI / 2); ctx.fillText("x(n−1)", 0, 0); ctx.restore();
+  ctx.restore();
+
+  // 1-sigma circles if enabled
+  if ($("cc").checked) {
+    ctx.save(); ctx.beginPath(); ctx.rect(PAD, PAD, PLOT, PLOT); ctx.clip();
+    const radPx = (s / range) * (PLOT / 2);
+    ctx.setLineDash([5, 5]); ctx.lineWidth = 1.6;
+    P.forEach(p => {
+      ctx.strokeStyle = p.d > 0 ? col.orangeMark : col.blueMark;
+      ctx.beginPath(); ctx.arc(X(p.x[0]), Y(p.x[1]), radPx, 0, Math.PI * 2); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  // Samples & error counting
+  let bErr = 0, wErr = 0;
+  ctx.save(); ctx.beginPath(); ctx.rect(PAD, PAD, PLOT, PLOT); ctx.clip();
+  for (const smp of samples) {
+    const plus = smp.classRoll < prior;
+    const idx = (plus ? 0 : 4) + Math.min(3, Math.floor(smp.protoRoll * 4));
+    const proto = P[idx];
+    const pt = [proto.x[0] + s * smp.z1, proto.x[1] + s * smp.z2];
+    if ((posterior(pt, P, s, prior) > 0.5 ? 1 : -1) !== proto.d) bErr++;
+    if ((g[0] * pt[0] + g[1] * pt[1] > 0 ? 1 : -1) !== proto.d) wErr++;
+    if ($("cs").checked) {
+      ctx.beginPath(); ctx.arc(X(pt[0]), Y(pt[1]), 2.7, 0, Math.PI * 2);
+      ctx.fillStyle = proto.d > 0 ? col.orangeSample : col.blueSample;
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Bayesian boundary contour
+  const segs = contourSegments(data);
+  const strokeSegs = () => { ctx.beginPath(); for (const sg of segs) { ctx.moveTo(...sg[0]); ctx.lineTo(...sg[1]); } ctx.stroke(); };
+  ctx.save(); ctx.lineCap = "round"; ctx.lineJoin = "round";
+  ctx.strokeStyle = col.halo; ctx.lineWidth = 6; strokeSegs();
+  ctx.strokeStyle = col.heading; ctx.lineWidth = 2.2; strokeSegs();
+  ctx.restore();
+
+  // Wiener line
+  if ($("cw").checked) {
+    const dir = [-g[1], g[0]];
+    const sc = range / Math.max(Math.abs(dir[0]), Math.abs(dir[1]), 1e-6);
+    const p1 = [X(dir[0] * sc), Y(dir[1] * sc)], p2 = [X(-dir[0] * sc), Y(-dir[1] * sc)];
+    ctx.save(); ctx.beginPath(); ctx.rect(PAD, PAD, PLOT, PLOT); ctx.clip(); ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.strokeStyle = col.halo; ctx.lineWidth = 8; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(...p1); ctx.lineTo(...p2); ctx.strokeStyle = col.green; ctx.lineWidth = 3.2; ctx.stroke();
+    ctx.restore();
+  }
+
+  // Normal vector g_opt
+  if ($("cg").checked) {
+    const gNorm = Math.hypot(g[0], g[1]) || 1;
+    const len = range * 0.38;
+    const ox = X(0), oy = Y(0), tx = X(g[0] / gNorm * len), ty = Y(g[1] / gNorm * len);
+    ctx.save();
+    ctx.strokeStyle = col.purple; ctx.fillStyle = col.purple; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(tx, ty); ctx.stroke();
+    const ang = Math.atan2(ty - oy, tx - ox);
+    ctx.beginPath(); ctx.moveTo(tx, ty);
+    ctx.lineTo(tx - 12 * Math.cos(ang - 0.4), ty - 12 * Math.sin(ang - 0.4));
+    ctx.lineTo(tx - 12 * Math.cos(ang + 0.4), ty - 12 * Math.sin(ang + 0.4));
+    ctx.closePath(); ctx.fill();
+    ctx.font = "750 13px Inter, system-ui, sans-serif";
+    ctx.fillText("g_opt", tx + 10, ty + 4);
+    ctx.restore();
+  }
+
+  // Prototypes
+  ctx.save(); ctx.beginPath(); ctx.rect(PAD, PAD, PLOT, PLOT); ctx.clip();
+  for (const p of P) {
+    const px = X(p.x[0]), py = Y(p.x[1]);
+    if (p.d > 0) {
+      ctx.beginPath(); ctx.arc(px, py, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = col.halo; ctx.fill();
+      ctx.strokeStyle = col.orangeMark; ctx.lineWidth = 3.5; ctx.stroke();
+    } else {
+      ctx.lineCap = "square";
+      ctx.strokeStyle = col.halo; ctx.lineWidth = 8;
+      ctx.beginPath(); ctx.moveTo(px - 7, py - 7); ctx.lineTo(px + 7, py + 7); ctx.moveTo(px + 7, py - 7); ctx.lineTo(px - 7, py + 7); ctx.stroke();
+      ctx.strokeStyle = col.blueMark; ctx.lineWidth = 3.5; ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Metrics grid
+  const bPct = (bErr / samples.length) * 100;
+  const wPct = (wErr / samples.length) * 100;
+  const gain = wPct - bPct;
+  $("er").innerHTML = `
+    <div class="metric metric--bayes"><small>Erreur Bayes (MAP)</small><strong>${fmt(bPct, 1)} %</strong></div>
+    <div class="metric metric--wiener"><small>Erreur Wiener (Lin.)</small><strong>${fmt(wPct, 1)} %</strong></div>
+    <div class="metric metric--gain"><small>Gain Bayes vs Wiener</small><strong>${gain >= 0 ? "−" : "+"}${fmt(Math.abs(gain), 1)} pts</strong></div>
+    <div class="metric metric--filter"><small>Filtre g_opt</small><strong>(${fmt(g[0], 3)} ; ${fmt(g[1], 3)})</strong></div>
+  `;
+
+  if (lastHover) drawHover(lastHover);
+  drawBerCurve();
+}
+
+function drawHover(pt) {
+  const k = +$("sel").value, s = +$("sg").value, prior = +$("pr").value;
+  const P = pointsFor(k), prob = posterior(pt, P, s, prior), g = wienerDetails(k, s).g, col = palette();
+  const score = g[0] * pt[0] + g[1] * pt[1];
+  const px = X(pt[0]), py = Y(pt[1]);
+
+  hoverCtx.clearRect(0, 0, W, W);
+  hoverCtx.save(); hoverCtx.beginPath(); hoverCtx.rect(PAD, PAD, PLOT, PLOT); hoverCtx.clip();
+  hoverCtx.setLineDash([5, 6]); hoverCtx.strokeStyle = isDark() ? "rgba(207,214,223,.4)" : "rgba(52,64,84,.32)"; hoverCtx.lineWidth = 1.2;
+  hoverCtx.beginPath(); hoverCtx.moveTo(PAD, py); hoverCtx.lineTo(W - PAD, py); hoverCtx.moveTo(px, PAD); hoverCtx.lineTo(px, W - PAD); hoverCtx.stroke();
+  hoverCtx.setLineDash([]);
+  hoverCtx.beginPath(); hoverCtx.arc(px, py, 9, 0, Math.PI * 2);
+  hoverCtx.fillStyle = col.halo; hoverCtx.fill();
+  hoverCtx.strokeStyle = prob > 0.5 ? col.orangeMark : col.blueMark; hoverCtx.lineWidth = 3.4; hoverCtx.stroke();
+  hoverCtx.restore();
+
+  // Nearest prototype
+  let near = P[0], nearD = Infinity;
+  for (const p of P) {
+    const d = Math.hypot(pt[0] - p.x[0], pt[1] - p.x[1]);
+    if (d < nearD) { nearD = d; near = p; }
+  }
+
+  $("ro").innerHTML = `
+    <div style="font-family:var(--mono);color:var(--mut)">x₂(n) = (${fmt(pt[0])} ; ${fmt(pt[1])})</div>
+    <div class="prob-bar"><span class="prob-plus" style="width:${prob * 100}%"></span><span class="prob-minus" style="width:${(1 - prob) * 100}%"></span></div>
+    <div>P₊ <b class="o">${fmt(prob * 100, 1)} %</b> · P₋ <b class="b">${fmt((1 - prob) * 100, 1)} %</b></div>
+    <div style="margin-top:4px">Bayes <span class="decision-badge ${prob > 0.5 ? "plus" : "minus"}">${prob > 0.5 ? "+1" : "−1"}</span> · Wiener (gᵀx=${fmtSign(score, 2)}) <span class="decision-badge ${score > 0 ? "plus" : "minus"}">${score > 0 ? "+1" : "−1"}</span></div>
+    <div style="margin-top:4px;color:var(--mut)">Plus proche : (${compact(near.x[0])} ; ${compact(near.x[1])}) ∈ <b class="${near.d > 0 ? "o" : "b"}">${near.d > 0 ? "ℰ⁺" : "ℰ⁻"}</b> (d=${fmt(nearD, 2)})</div>
+  `;
+}
+
+function inspectLab(e) {
+  const rect = cv.getBoundingClientRect();
+  const px = (e.clientX - rect.left) / rect.width * W;
+  const py = (e.clientY - rect.top) / rect.height * W;
+  if (px < PAD || px > W - PAD || py < PAD || py > W - PAD) return;
+  lastHover = [invX(px), invY(py)];
+  drawHover(lastHover);
+}
+cv.addEventListener("pointermove", inspectLab);
+cv.addEventListener("pointerdown", inspectLab);
+cv.addEventListener("pointerleave", () => { hoverCtx.clearRect(0, 0, W, W); lastHover = null; });
+
+for (const id of ["sel", "sg", "pr", "cw", "cg", "cs", "cc"]) {
+  $(id).addEventListener("input", () => {
+    lastHover = null; hoverCtx.clearRect(0, 0, W, W);
+    $("ro").innerHTML = '<div class="empty-state">Pointe une zone du graphique pour inspecter la décision.</div>';
+    drawLab();
+  });
+}
+$("rs").addEventListener("click", () => { newSamples(); drawLab(); });
+
+/* ==========================================================================
+   GRAPH #6 : COURBE BER EN FONCTION DU BRUIT SIGMA_V
+   ========================================================================== */
+// Deterministic PRNG bank (2000 samples) for instant, smooth BER curves
+function createSeededBank(N) {
+  let seed = 133742;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  const gauss = () => {
+    const u = Math.max(1e-7, rand()), v = rand();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+  return Array.from({ length: N }, () => ({
+    classRoll: rand(), protoIdx: Math.floor(rand() * 4), z1: gauss(), z2: gauss()
+  }));
+}
+const berBank = createSeededBank(1600);
+const berCache = new Map();
+
+function getBerData(k, prior) {
+  const key = `${k}_${prior.toFixed(2)}`;
+  if (berCache.has(key)) return berCache.get(key);
+  const P = pointsFor(k);
+  const sigmas = [];
+  for (let s = 0.05; s <= 2.001; s += 0.1) sigmas.push(+s.toFixed(2));
+  const bVals = [], wVals = [];
+  for (const s of sigmas) {
+    const g = wienerDetails(k, s).g;
+    let be = 0, we = 0;
+    for (const smp of berBank) {
+      const plus = smp.classRoll < prior;
+      const proto = P[(plus ? 0 : 4) + smp.protoIdx];
+      const pt = [proto.x[0] + s * smp.z1, proto.x[1] + s * smp.z2];
+      if ((posterior(pt, P, s, prior) > 0.5 ? 1 : -1) !== proto.d) be++;
+      if ((g[0] * pt[0] + g[1] * pt[1] > 0 ? 1 : -1) !== proto.d) we++;
+    }
+    bVals.push(be / berBank.length * 100);
+    wVals.push(we / berBank.length * 100);
+  }
+  const out = { sigmas, bVals, wVals };
+  berCache.set(key, out);
+  return out;
+}
+
+function drawBerCurve() {
+  const k = +$("sel").value, curS = +$("sg").value, prior = +$("pr").value;
+  const { sigmas, bVals, wVals } = getBerData(k, prior);
+  const col = palette();
+  const { ctx, w, h } = setupCanvas($("berCv"), 270);
+  const padL = 52, padR = 24, padT = 26, padB = 38;
+  const maxY = 55;
+  const toX = s => padL + ((s - 0.05) / (2.0 - 0.05)) * (w - padL - padR);
+  const toY = y => h - padB - (Math.min(maxY, y) / maxY) * (h - padT - padB);
+
+  ctx.fillStyle = col.canvas;
+  ctx.fillRect(0, 0, w, h);
+
+  // Horizontal grid (0% to 50%)
+  ctx.font = "600 10.5px Inter, system-ui, sans-serif";
+  for (let y = 0; y <= 50; y += 10) {
+    const py = toY(y);
+    ctx.strokeStyle = y === 0 ? col.axis : col.grid;
+    ctx.lineWidth = y === 0 ? 1.4 : 1;
+    ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
+    ctx.fillStyle = col.text; ctx.textAlign = "right"; ctx.textBaseline = "middle";
+    ctx.fillText(`${y} %`, padL - 8, py);
+  }
+  // Vertical grid (sigma_v)
+  [0.2, 0.5, 1.0, 1.5, 2.0].forEach(s => {
+    const px = toX(s);
+    ctx.strokeStyle = col.grid; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(px, padT); ctx.lineTo(px, h - padB); ctx.stroke();
+    ctx.fillStyle = col.text; ctx.textAlign = "center"; ctx.textBaseline = "top";
+    ctx.fillText(fmt(s, 1), px, h - padB + 7);
+  });
+
+  // Curves
+  const plotLine = (vals, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    sigmas.forEach((s, i) => i === 0 ? ctx.moveTo(toX(s), toY(vals[i])) : ctx.lineTo(toX(s), toY(vals[i])));
+    ctx.stroke();
+  };
+  plotLine(wVals, col.green);
+  plotLine(bVals, col.purple);
+
+  // Current sigma_v vertical marker
+  const clampedS = Math.max(0.05, Math.min(2.0, curS));
+  const mx = toX(clampedS);
+  ctx.strokeStyle = col.orangeMark; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+  ctx.beginPath(); ctx.moveTo(mx, padT); ctx.lineTo(mx, h - padB); ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Axis labels & Legend
+  ctx.fillStyle = col.heading; ctx.font = "700 11.5px Inter, system-ui, sans-serif";
+  ctx.textAlign = "right"; ctx.fillText("Écart-type du bruit σᵥ →", w - padR, h - 10);
+  ctx.textAlign = "left";
+  ctx.fillStyle = col.purple; ctx.fillText("— Bayes MAP (optimal)", padL + 8, 8);
+  ctx.fillStyle = col.green; ctx.fillText("— Filtre RIF de Wiener (linéaire)", padL + 175, 8);
+
+  // Dynamic pedagogical note
+  $("berNote").innerHTML = k === 1
+    ? `<b>Constat sur l'Exemple 1 (séparable) :</b> Quand σ<sub>v</sub> → 0, les deux courbes plongent vers <b>0 % d'erreur</b>. Bayes reste légèrement meilleur que Wiener à bruit modéré grâce à sa frontière courbe, mais Wiener est déjà très efficace.`
+    : `<b>Constat spectaculaire sur l'Exemple 2 (entrelacé) :</b> Même lorsque le bruit devient nul (σ<sub>v</sub> → 0), la courbe verte de <b>Wiener reste bloquée autour de ${fmt(wVals[0], 1)} % d'erreur</b> (plancher irréductible dû à la non-séparabilité linéaire), alors que la courbe violette de <b>Bayes tombe à 0,0 %</b> !`;
+}
+
+/* ==========================================================================
+   AUTO-ÉVALUATION (MINI-QUIZ)
+   ========================================================================== */
+const quizExplanations = [
+  "Exact ! Avec M = 3 observations et un canal d'ordre P = 2 (3 coefficients c₀, c₁, c₂), les 3 sorties dépendent de M + P = 5 symboles d(n)…d(n−4). CC a donc M = 3 lignes et M + P = 5 colonnes.",
+  "Exact ! x(n−1) dépend de d(n−1), d(n−2), d(n−3) et x(n−2) de d(n−2), d(n−3), d(n−4). Comme d(n) est indépendant de tous les symboles passés et de moyenne nulle, tous les produits croisés ont une espérance nulle.",
+  "Exact ! Par la formule de Bayes, P(d|x) ∝ p(x|d)·P(d). Dès que P(d=+1) = P(d=−1) = ½, le facteur a priori est identique pour les deux classes et maximiser P(d|x) revient exactement à maximiser la vraisemblance p(x|d) (ML).",
+  "Exact ! Sur c = [1 ; 2], les classes ℰ⁺ et ℰ⁻ sont entrelacées : aucune droite ne peut les séparer sans erreur (plancher ≥ 25 % pour Wiener). La règle MAP converge vers le plus proche voisin (frontière linéaire par morceaux) et atteint 0 % d'erreur quand σᵥ → 0."
+];
+
+document.querySelectorAll(".quiz-item").forEach((item, qIdx) => {
+  const ans = +item.dataset.ans;
+  const fb = item.querySelector(".quiz-fb");
+  const btns = item.querySelectorAll(".quiz-opt");
+  btns.forEach(btn => {
+    btn.addEventListener("click", () => {
+      const chosen = +btn.dataset.i;
+      btns.forEach(b => b.classList.remove("correct", "wrong"));
+      if (chosen === ans) {
+        btn.classList.add("correct");
+        fb.className = "quiz-fb show ok";
+        fb.textContent = "✓ " + quizExplanations[qIdx];
+      } else {
+        btn.classList.add("wrong");
+        btns[ans].classList.add("correct");
+        fb.className = "quiz-fb show ko";
+        fb.textContent = "✗ Pas tout à fait. " + quizExplanations[qIdx];
+      }
+    });
+  });
+});
+
+/* ==========================================================================
+   INITIALIZATION & RESIZE / THEME HOOKS
+   ========================================================================== */
+function redrawAll() {
+  drawIsi();
+  drawWienerSolver();
+  drawExpCanvas();
+  drawGaussianMixture();
+  drawLab();
+}
+
+themeBtn.addEventListener("click", () => {
+  root.dataset.theme = isDark() ? "light" : "dark";
+  try { localStorage.setItem("bayes-theme", root.dataset.theme); } catch (e) {}
+  updateThemeBtn();
+  redrawAll();
+});
+
+const onSysTheme = () => { if (!root.dataset.theme) { updateThemeBtn(); redrawAll(); } };
+if (colorQuery.addEventListener) colorQuery.addEventListener("change", onSysTheme);
+else colorQuery.addListener(onSysTheme);
+
+let resizeTimer;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(redrawAll, 90);
+});
+
+window.addEventListener("load", () => {
+  renderIsiBits();
+  renderExpTable();
+  updateExpSelection();
+  redrawAll();
+});
+</script>
+</body>
+</html>
